@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
+  BackHandler,
   Image,
   Linking,
   Modal,
@@ -20,10 +21,11 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createPlan, saveTrip } from './src/api';
 import { AccountBar } from './src/components/Account';
 import { CityField } from './src/components/CityField';
+import { LoginPage } from './src/components/LoginPage';
 import { PlanningStatus } from './src/components/PlanningStatus';
 import { SavedTrips } from './src/components/SavedTrips';
 import { WebDateInput } from './src/components/WebDateInput';
-import { clearAddress, supabase } from './src/supabase';
+import { clearAddress, emailLink, supabase } from './src/supabase';
 import type { Money, TransportMode, TravelStyle, TripPlan } from './src/types';
 
 const STYLES: { value: TravelStyle; label: string }[] = [
@@ -54,6 +56,30 @@ function parseLocalDate(ymd: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** Which page is showing. On the website the login page has its own address, /login. */
+type Page = 'plan' | 'login';
+const LOGIN_PATH = '/login';
+const onWeb = Platform.OS === 'web' && typeof window !== 'undefined';
+
+function startPage(): Page {
+  if (emailLink?.kind === 'error') return 'login'; // a broken email link: explain it on the login page
+  return onWeb && window.location.pathname === LOGIN_PATH ? 'login' : 'plan';
+}
+
+/** Puts /login in the address bar, so the browser's Back button returns to the planner. */
+function showLoginAddress() {
+  if (onWeb && window.location.pathname !== LOGIN_PATH) {
+    window.history.pushState({ tripmateLogin: true }, '', LOGIN_PATH);
+  }
+}
+
+/** Puts the planner's address back: step back if we added /login, or swap it if the user opened /login directly. */
+function showPlanAddress() {
+  if (!onWeb || window.location.pathname !== LOGIN_PATH) return;
+  if (window.history.state?.tripmateLogin) window.history.back();
+  else window.history.replaceState(null, '', '/');
+}
+
 export default function App() {
   const [country, setCountry] = useState('Japan');
   const [city, setCity] = useState('Kyoto');
@@ -69,22 +95,63 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [showTrips, setShowTrips] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [page, setPage] = useState<Page>(startPage);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const resultsY = useRef(0);
 
+  function openLogin() {
+    showLoginAddress();
+    setPage('login');
+  }
+
+  function closeLogin() {
+    showPlanAddress();
+    setPage('plan');
+  }
+
   useEffect(() => {
     if (!supabase) return;
+    // Once logged in there's nothing to do on the login page, so go back to the planner (trip details are kept)
+    const leaveLoginPage = () => {
+      showPlanAddress();
+      setPage('plan');
+    };
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       clearAddress(); // an email link's login details are used by now; don't leave them in the address bar
+      if (data.session) leaveLoginPage();
     });
     const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
-      if (!newSession) setShowTrips(false);
+      if (newSession) leaveLoginPage();
+      else setShowTrips(false);
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  // The browser's Back / Forward buttons move between the planner and /login
+  useEffect(() => {
+    if (!onWeb) return;
+    const onAddressChange = () => setPage(window.location.pathname === LOGIN_PATH ? 'login' : 'plan');
+    window.addEventListener('popstate', onAddressChange);
+    return () => window.removeEventListener('popstate', onAddressChange);
+  }, []);
+
+  // Android's Back button leaves the login page instead of closing the app
+  useEffect(() => {
+    if (page !== 'login' || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPage('plan');
+      return true;
+    });
+    return () => sub.remove();
+  }, [page]);
+
+  // Tell the browser tab which page this is
+  useEffect(() => {
+    if (onWeb) document.title = page === 'login' ? 'Log in · TripMate' : 'TripMate';
+  }, [page]);
 
   useEffect(() => {
     if (plan) {
@@ -134,112 +201,119 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
         <StatusBar style="dark" />
-        <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title}>TripMate</Text>
-          <Text style={styles.subtitle}>Where and when are you going?</Text>
+        {/* Logged-in users never need the login page (e.g. after pressing Forward back to /login) */}
+        {page === 'login' && !session ? (
+          <LoginPage onBack={closeLogin} />
+        ) : (
+          <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <Text style={styles.title}>TripMate</Text>
+            <Text style={styles.subtitle}>Where and when are you going?</Text>
 
-          <AccountBar session={session} onShowTrips={() => setShowTrips(true)} />
-          {showTrips && session ? (
-            <SavedTrips
-              onOpen={(saved) => {
-                setPlan(saved);
-                setSaveMessage(null);
-                setShowTrips(false);
-              }}
-              onClose={() => setShowTrips(false)}
-            />
-          ) : null}
-
-          <CityField
-            city={city}
-            onChangeCity={setCity}
-            onPick={(pick) => {
-              setCity(pick.city);
-              setCountry(pick.country);
-            }}
-          />
-          <Field label="Country" value={country} onChangeText={setCountry} />
-          <View style={styles.row}>
-            <View style={styles.flex}>
-              <DateField
-                label="Start date"
-                value={startDate}
-                onChange={setStartDate}
-                minimumDate={new Date()}
+            <AccountBar session={session} onShowTrips={() => setShowTrips(true)} onLogin={openLogin} />
+            {showTrips && session ? (
+              <SavedTrips
+                onOpen={(saved) => {
+                  setPlan(saved);
+                  setSaveMessage(null);
+                  setShowTrips(false);
+                }}
+                onClose={() => setShowTrips(false)}
               />
-            </View>
-            <View style={styles.flex}>
-              <DateField
-                label="End date"
-                value={endDate}
-                onChange={setEndDate}
-                minimumDate={parseLocalDate(startDate)}
-              />
-            </View>
-          </View>
-
-          <Text style={styles.label}>Travellers</Text>
-          <View style={styles.stepper}>
-            <Pressable
-              style={[styles.stepButton, travelers <= 1 && styles.choiceDisabled]}
-              onPress={() => setTravelers((n) => Math.max(1, n - 1))}
-              disabled={travelers <= 1}
-              accessibilityLabel="Fewer travellers"
-            >
-              <Text style={styles.stepButtonText}>−</Text>
-            </Pressable>
-            <Text style={styles.stepValue}>{travelers}</Text>
-            <Pressable
-              style={[styles.stepButton, travelers >= 12 && styles.choiceDisabled]}
-              onPress={() => setTravelers((n) => Math.min(12, n + 1))}
-              disabled={travelers >= 12}
-              accessibilityLabel="More travellers"
-            >
-              <Text style={styles.stepButtonText}>+</Text>
-            </Pressable>
-          </View>
-
-          <Field
-            label="Staying at"
-            placeholder="Hotel name or area (optional)"
-            value={stayAt}
-            onChangeText={setStayAt}
-          />
-
-          <Choice label="Style" options={STYLES} value={style} onChange={setStyle} />
-          <Choice label="Getting around" options={TRANSPORTS} value={transport} onChange={setTransport} />
-
-          <Pressable
-            style={({ pressed }) => [styles.button, (pressed || loading) && styles.buttonPressed]}
-            onPress={onPlanTrip}
-            disabled={loading}
-          >
-            {loading ? (
-              <View style={styles.buttonBusy}>
-                <ActivityIndicator color="#fff" />
-                <Text style={styles.buttonText}>Planning…</Text>
-              </View>
-            ) : (
-              <Text style={styles.buttonText}>Plan my trip</Text>
-            )}
-          </Pressable>
-          {loading ? <PlanningStatus aiPlan={session !== null} /> : null}
-
-          <View onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
-            {error && <Text style={styles.error}>{error}</Text>}
-
-            {plan && session ? (
-              <Pressable style={styles.saveButton} onPress={onSaveTrip} accessibilityRole="button">
-                <Text style={styles.saveButtonText}>Save this trip</Text>
-              </Pressable>
-            ) : plan && !session ? (
-              <Text style={styles.loginNudge}>Log in to save this trip</Text>
             ) : null}
 
-            {saveMessage ? <Text style={styles.saveMessage}>{saveMessage}</Text> : null}
-            {plan && <PlanView plan={plan} />}
-          </View>
-        </ScrollView>
+            <CityField
+              city={city}
+              onChangeCity={setCity}
+              onPick={(pick) => {
+                setCity(pick.city);
+                setCountry(pick.country);
+              }}
+            />
+            <Field label="Country" value={country} onChangeText={setCountry} />
+            <View style={styles.row}>
+              <View style={styles.flex}>
+                <DateField
+                  label="Start date"
+                  value={startDate}
+                  onChange={setStartDate}
+                  minimumDate={new Date()}
+                />
+              </View>
+              <View style={styles.flex}>
+                <DateField
+                  label="End date"
+                  value={endDate}
+                  onChange={setEndDate}
+                  minimumDate={parseLocalDate(startDate)}
+                />
+              </View>
+            </View>
+
+            <Text style={styles.label}>Travellers</Text>
+            <View style={styles.stepper}>
+              <Pressable
+                style={[styles.stepButton, travelers <= 1 && styles.choiceDisabled]}
+                onPress={() => setTravelers((n) => Math.max(1, n - 1))}
+                disabled={travelers <= 1}
+                accessibilityLabel="Fewer travellers"
+              >
+                <Text style={styles.stepButtonText}>−</Text>
+              </Pressable>
+              <Text style={styles.stepValue}>{travelers}</Text>
+              <Pressable
+                style={[styles.stepButton, travelers >= 12 && styles.choiceDisabled]}
+                onPress={() => setTravelers((n) => Math.min(12, n + 1))}
+                disabled={travelers >= 12}
+                accessibilityLabel="More travellers"
+              >
+                <Text style={styles.stepButtonText}>+</Text>
+              </Pressable>
+            </View>
+
+            <Field
+              label="Staying at"
+              placeholder="Hotel name or area (optional)"
+              value={stayAt}
+              onChangeText={setStayAt}
+            />
+
+            <Choice label="Style" options={STYLES} value={style} onChange={setStyle} />
+            <Choice label="Getting around" options={TRANSPORTS} value={transport} onChange={setTransport} />
+
+            <Pressable
+              style={({ pressed }) => [styles.button, (pressed || loading) && styles.buttonPressed]}
+              onPress={onPlanTrip}
+              disabled={loading}
+            >
+              {loading ? (
+                <View style={styles.buttonBusy}>
+                  <ActivityIndicator color="#fff" />
+                  <Text style={styles.buttonText}>Planning…</Text>
+                </View>
+              ) : (
+                <Text style={styles.buttonText}>Plan my trip</Text>
+              )}
+            </Pressable>
+            {loading ? <PlanningStatus aiPlan={session !== null} /> : null}
+
+            <View onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
+              {error && <Text style={styles.error}>{error}</Text>}
+
+              {plan && session ? (
+                <Pressable style={styles.saveButton} onPress={onSaveTrip} accessibilityRole="button">
+                  <Text style={styles.saveButtonText}>Save this trip</Text>
+                </Pressable>
+              ) : plan && !session ? (
+                <Pressable onPress={openLogin} accessibilityRole="link">
+                  <Text style={styles.loginNudge}>Log in to save this trip</Text>
+                </Pressable>
+              ) : null}
+
+              {saveMessage ? <Text style={styles.saveMessage}>{saveMessage}</Text> : null}
+              {plan && <PlanView plan={plan} />}
+            </View>
+          </ScrollView>
+        )}
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -583,7 +657,8 @@ const styles = StyleSheet.create({
   saveButtonText: { color: '#0B7A75', fontSize: 16, fontWeight: '600' },
   saveMessage: { color: '#0B7A75', fontSize: 13, marginBottom: 12 },
   loginNudge: {
-    color: '#555',
+    color: '#0B5CAD',
+    fontWeight: '600',
     fontSize: 13,
     textAlign: 'center',
     marginBottom: 12,
