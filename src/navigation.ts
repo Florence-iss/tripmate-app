@@ -1,0 +1,65 @@
+import { Platform } from 'react-native';
+
+/**
+ * The website's pages. Each has its own address (e.g. /trips), so links, bookmarks, refresh and the browser's
+ * Back button all work. Phone apps just switch pages.
+ */
+export type Page = 'plan' | 'login' | 'trips' | 'profile';
+
+/** Pages that only make sense when logged in; logged-out visitors are sent to the login page first. */
+export const LOGIN_REQUIRED: ReadonlySet<Page> = new Set(['trips', 'profile']);
+
+const PATHS: Record<Page, string> = {
+  plan: '/',
+  login: '/login',
+  trips: '/trips',
+  profile: '/profile',
+};
+
+const TITLES: Record<Page, string> = {
+  plan: 'TripMate',
+  login: 'Log in · TripMate',
+  trips: 'My trips · TripMate',
+  profile: 'Profile · TripMate',
+};
+
+export const onWeb = Platform.OS === 'web' && typeof window !== 'undefined';
+
+/** The page for an address; unknown addresses show the planner. */
+export function pageFromAddress(): Page {
+  if (!onWeb) return 'plan';
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  return (Object.keys(PATHS) as Page[]).find((page) => PATHS[page] === path) ?? 'plan';
+}
+
+/** Adds the page to the browser history (so Back returns to where the user was). */
+export function pushAddress(page: Page) {
+  if (onWeb && window.location.pathname !== PATHS[page]) {
+    window.history.pushState({ tripmate: true }, '', PATHS[page]);
+  }
+}
+
+/** Swaps the current address without adding history (e.g. leaving the login page once logged in). */
+export function replaceAddress(page: Page) {
+  if (onWeb && window.location.pathname !== PATHS[page]) {
+    window.history.replaceState(null, '', PATHS[page]);
+  }
+}
+
+/**
+ * Steps back in the browser if the previous page was ours, so Back/Forward stay tidy; otherwise (the user opened
+ * this address directly) swaps to the fallback page. Returns true if the browser will step back (the page then
+ * changes through the 'popstate' event).
+ */
+export function stepBack(fallback: Page): boolean {
+  if (onWeb && window.history.state?.tripmate) {
+    window.history.back();
+    return true;
+  }
+  replaceAddress(fallback);
+  return false;
+}
+
+export function setTabTitle(page: Page) {
+  if (onWeb) document.title = TITLES[page];
+}

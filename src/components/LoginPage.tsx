@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { AuthError } from '@supabase/supabase-js';
 
 import { emailLink, emailLinkTarget, supabase } from '../supabase';
@@ -47,17 +47,16 @@ export function friendly(error: AuthError | Error): string {
  */
 export function LoginPage(props: { onBack: () => void }) {
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <View style={styles.page}>
       <Pressable onPress={props.onBack} accessibilityRole="link" style={styles.back} hitSlop={8}>
         <Text style={styles.link}>← Back to trip planner</Text>
       </Pressable>
-      <Text style={styles.brand}>TripMate</Text>
       {supabase ? (
         <LoginCard onClose={props.onBack} />
       ) : (
         <Text style={styles.muted}>Login isn’t set up yet (Supabase settings missing).</Text>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -428,9 +427,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   primaryText: { color: '#fff', fontWeight: '600', fontSize: 16 },
   // maxWidth keeps the form a comfortable width on computer screens
-  page: { padding: 16, paddingBottom: 48, width: '100%', maxWidth: 460, alignSelf: 'center' },
-  back: { alignSelf: 'flex-start', marginBottom: 4 },
-  brand: { fontSize: 32, fontWeight: '700', color: '#0B3B5B', marginBottom: 16 },
+  page: { paddingBottom: 48, width: '100%', maxWidth: 460, alignSelf: 'center' },
+  back: { alignSelf: 'flex-start', marginBottom: 8 },
   link: { color: '#0B5CAD', fontWeight: '600', fontSize: 14, marginBottom: 12 },
   inlineLink: { color: '#0B5CAD', fontWeight: '600' },
   disabled: { color: '#999' },

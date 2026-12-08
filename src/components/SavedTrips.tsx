@@ -5,7 +5,7 @@ import { deleteTrip, getTrip, listTrips } from '../api';
 import type { SavedTripSummary, TripPlan } from '../types';
 
 /** The logged-in user's saved trips: open one, or delete it. */
-export function SavedTrips(props: { onOpen: (plan: TripPlan) => void; onClose: () => void }) {
+export function SavedTrips(props: { onOpen: (plan: TripPlan) => void; onClose?: () => void }) {
   const [trips, setTrips] = useState<SavedTripSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,9 +54,11 @@ export function SavedTrips(props: { onOpen: (plan: TripPlan) => void; onClose: (
     <View style={styles.card}>
       <View style={styles.header}>
         <Text style={styles.title}>My trips</Text>
-        <Pressable onPress={props.onClose}>
-          <Text style={styles.link}>Close</Text>
-        </Pressable>
+        {props.onClose ? (
+          <Pressable onPress={props.onClose}>
+            <Text style={styles.link}>Close</Text>
+          </Pressable>
+        ) : null}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {trips === null && !error ? <ActivityIndicator /> : null}

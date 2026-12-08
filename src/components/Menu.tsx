@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { onWeb, type Page } from '../navigation';
+
+type Item = { page: Page; label: string; icon: string };
+
+/**
+ * The bar at the top of every page: "TripMate" (back to the planner) and a ☰ button that opens the menu.
+ * New features (packing list, currency, settings) get a line in `items` below as they're built.
+ */
+export function TopBar(props: {
+  page: Page;
+  email: string | null; // null = logged out
+  onNavigate: (page: Page) => void;
+  onLogOut: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  // Esc closes the menu on the website
+  useEffect(() => {
+    if (!open || !onWeb) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const loggedIn = props.email !== null;
+  const items: Item[] = [
+    { page: 'plan', label: 'Plan a trip', icon: '🧭' },
+    { page: 'trips', label: 'My trips', icon: '🧳' },
+    loggedIn
+      ? { page: 'profile', label: 'Profile', icon: '👤' }
+      : { page: 'login', label: 'Log in or create account', icon: '🔑' },
+  ];
+
+  function go(page: Page) {
+    setOpen(false);
+    props.onNavigate(page);
+  }
+
+  return (
+    <View style={styles.bar}>
+      <Pressable onPress={() => go('plan')} accessibilityRole="link" accessibilityLabel="TripMate home">
+        <Text style={styles.brand}>TripMate</Text>
+      </Pressable>
+      <Pressable
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Open menu"
+        hitSlop={8}
+      >
+        <Text style={styles.menuIcon}>☰</Text>
+      </Pressable>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        {/* Tapping the dimmed area closes the menu */}
+        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close menu">
+          {/* Taps inside the panel stay inside it */}
+          <Pressable style={styles.panel} onPress={() => {}} accessibilityRole="menu">
+            <View style={styles.panelHeader}>
+              <View style={styles.flex}>
+                <Text style={styles.panelTitle}>Menu</Text>
+                <Text style={styles.who} numberOfLines={1}>
+                  {props.email ?? 'Not logged in'}
+                </Text>
+              </View>
+              <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu" hitSlop={8}>
+                <Text style={styles.close}>✕</Text>
+              </Pressable>
+            </View>
+
+            {items.map((item) => {
+              const current = item.page === props.page;
+              return (
+                <Pressable
+                  key={item.page}
+                  onPress={() => go(item.page)}
+                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                    styles.item,
+                    current && styles.itemCurrent,
+                    (pressed || hovered) && styles.itemHover,
+                  ]}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{ selected: current }}
+                >
+                  <Text style={styles.itemIcon}>{item.icon}</Text>
+                  <Text style={[styles.itemText, current && styles.itemTextCurrent]}>{item.label}</Text>
+                </Pressable>
+              );
+            })}
+
+            {loggedIn ? (
+              <>
+                <View style={styles.divider} />
+                <Pressable
+                  onPress={() => {
+                    setOpen(false);
+                    props.onLogOut();
+                  }}
+                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                    styles.item,
+                    (pressed || hovered) && styles.itemHover,
+                  ]}
+                  accessibilityRole="menuitem"
+                >
+                  <Text style={styles.itemIcon}>↩︎</Text>
+                  <Text style={styles.itemText}>Log out</Text>
+                </Pressable>
+              </>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  brand: { fontSize: 28, fontWeight: '700', color: '#0B3B5B' },
+  menuButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#D5D9DE',
+  },
+  pressed: { opacity: 0.7 },
+  menuIcon: { fontSize: 20, color: '#0B3B5B' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(11, 59, 91, 0.35)', alignItems: 'flex-end' },
+  // A panel on the right, full height; never wider than the screen on phones
+  panel: {
+    width: 300,
+    maxWidth: '85%',
+    height: '100%',
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 24,
+    gap: 4,
+  },
+  panelHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12, gap: 12 },
+  flex: { flex: 1 },
+  panelTitle: { fontSize: 20, fontWeight: '700', color: '#0B3B5B' },
+  who: { fontSize: 13, color: '#666', marginTop: 2 },
+  close: { fontSize: 18, color: '#0B3B5B', padding: 4 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 10 },
+  itemCurrent: { backgroundColor: '#E8F5F3' },
+  itemHover: { backgroundColor: '#F1F4F6' },
+  itemIcon: { fontSize: 18, width: 24, textAlign: 'center' },
+  itemText: { fontSize: 16, color: '#222' },
+  itemTextCurrent: { color: '#0B7A75', fontWeight: '700' },
+  divider: { height: 1, backgroundColor: '#EEF0F2', marginVertical: 8 },
+});
