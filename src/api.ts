@@ -23,6 +23,21 @@ export const createPlan = (request: PlanRequest) => postOpen<TripPlan>('/plan', 
 /** Makes a packing list. Logged-in users send their login ticket, so a new city's list can be made by AI. */
 export const createPackingList = (request: PackingRequest) => postOpen<PackingList>('/packing', request);
 
+/** A fresh photo link for a place in a plan. Each one is a paid Google call, so only ask when the user taps. */
+export async function getPhoto(placeId: string): Promise<{ photoUrl: string; photoCredit: string | null }> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/photos/${encodeURIComponent(placeId)}`);
+  } catch {
+    throw new Error('Photo not available right now.');
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as ApiError | null;
+    throw new Error(body?.error ?? 'Photo not available right now.');
+  }
+  return (await response.json()) as { photoUrl: string; photoCredit: string | null };
+}
+
 /** POSTs to an endpoint that's open to everyone, sending the login ticket too if the user is logged in. */
 async function postOpen<T>(path: string, request: unknown): Promise<T> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
