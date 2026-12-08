@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { emailLink, supabase } from '../supabase';
 import { confirmProblem, newPasswordProblem } from '../validation';
 import { FieldError, friendly, PasswordChecklist, PasswordInput } from './LoginPage';
+import { colors } from '../theme';
 
 /** Where an email link sent the user (website only), as a note to show once. Broken links show on the login page. */
 function noteFromEmailLink(): string | null {
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 20, fontWeight: '700', color: '#0B3B5B', marginBottom: 6 },
   label: { fontSize: 13, color: '#555', marginBottom: 4, marginTop: 6 },
   primary: {
-    backgroundColor: '#0B7A75',
+    backgroundColor: colors.button,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',
@@ -178,5 +179,5 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   pressed: { opacity: 0.7 },
-  primaryText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  primaryText: { color: colors.buttonText, fontWeight: '700', fontSize: 16 },
 });

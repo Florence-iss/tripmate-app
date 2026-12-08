@@ -1,7 +1,15 @@
 import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
-import type { ApiError, PlanRequest, SavedTripFull, SavedTripSummary, TripPlan } from './types';
+import type {
+  ApiError,
+  PackingList,
+  PackingRequest,
+  PlanRequest,
+  SavedTripFull,
+  SavedTripSummary,
+  TripPlan,
+} from './types';
 
 // EXPO_PUBLIC_API_URL picks the backend: your Mac's Wi-Fi IP for local testing (.env.local), or the online
 // address (set for test builds in eas.json). The Android emulator reaches the Mac via 10.0.2.2.
@@ -10,11 +18,17 @@ const API_URL =
   (Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080');
 
 /** Plans a trip. Logged-in users send their login ticket, which lets the backend make a real AI plan. */
-export async function createPlan(request: PlanRequest): Promise<TripPlan> {
+export const createPlan = (request: PlanRequest) => postOpen<TripPlan>('/plan', request);
+
+/** Makes a packing list. Logged-in users send their login ticket, so a new city's list can be made by AI. */
+export const createPackingList = (request: PackingRequest) => postOpen<PackingList>('/packing', request);
+
+/** POSTs to an endpoint that's open to everyone, sending the login ticket too if the user is logged in. */
+async function postOpen<T>(path: string, request: unknown): Promise<T> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/plan`, {
+    response = await fetch(`${API_URL}${path}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -33,7 +47,7 @@ export async function createPlan(request: PlanRequest): Promise<TripPlan> {
     const details = body?.details?.length ? `\n• ${body.details.join('\n• ')}` : '';
     throw new Error(`${body?.error ?? `Server error (${response.status})`}${details}`);
   }
-  return (await response.json()) as TripPlan;
+  return (await response.json()) as T;
 }
 
 export type CitySuggestion = { city: string; country: string; region: string | null };

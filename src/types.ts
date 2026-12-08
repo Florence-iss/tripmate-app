@@ -77,3 +77,23 @@ export type SavedTripSummary = {
 };
 
 export type SavedTripFull = { summary: SavedTripSummary; plan: TripPlan };
+
+/** What the backend sends for POST /packing. */
+export type PackingItem = { name: string; reason: string };
+export type PackingList = {
+  country: string;
+  city: string;
+  month: string;
+  days: number;
+  /** For this city and month, made by AI (saved per city, so often instant). */
+  mustPack: PackingItem[];
+  /** From the real weather forecast. */
+  weather: PackingItem[];
+  /** The same for every trip. */
+  essentials: PackingItem[];
+  /** Why mustPack is empty, e.g. "Log in to get must-pack items…". */
+  mustPackNote: string | null;
+  /** Why weather is empty or short, e.g. the forecast doesn't reach the trip yet. */
+  weatherNote: string | null;
+};
+export type PackingRequest = { country: string; city: string; startDate: string; endDate: string };

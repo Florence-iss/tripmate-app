@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { onWeb, type Page } from '../navigation';
+import { colors } from '../theme';
 
 type Item = { page: Page; label: string; icon: string };
 
 /**
  * The bar at the top of every page: "TripMate" (back to the planner) and a ☰ button that opens the menu.
- * New features (packing list, currency, settings) get a line in `items` below as they're built.
+ * New features (currency, settings) get a line in `items` below as they're built.
  */
 export function TopBar(props: {
   page: Page;
@@ -29,6 +30,7 @@ export function TopBar(props: {
   const items: Item[] = [
     { page: 'plan', label: 'Plan a trip', icon: '🧭' },
     { page: 'trips', label: 'My trips', icon: '🧳' },
+    { page: 'packing', label: 'Packing list', icon: '🎒' },
     loggedIn
       ? { page: 'profile', label: 'Profile', icon: '👤' }
       : { page: 'login', label: 'Log in or create account', icon: '🔑' },
@@ -79,8 +81,8 @@ export function TopBar(props: {
                   onPress={() => go(item.page)}
                   style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                     styles.item,
-                    current && styles.itemCurrent,
                     (pressed || hovered) && styles.itemHover,
+                    current && styles.itemCurrent, // the page you're on stays peach, even under the mouse
                   ]}
                   accessibilityRole="menuitem"
                   accessibilityState={{ selected: current }}
@@ -155,10 +157,10 @@ const styles = StyleSheet.create({
   who: { fontSize: 13, color: '#666', marginTop: 2 },
   close: { fontSize: 18, color: '#0B3B5B', padding: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 10 },
-  itemCurrent: { backgroundColor: '#E8F5F3' },
-  itemHover: { backgroundColor: '#F1F4F6' },
+  itemCurrent: { backgroundColor: colors.menuSelected },
+  itemHover: { backgroundColor: colors.menuHover },
   itemIcon: { fontSize: 18, width: 24, textAlign: 'center' },
   itemText: { fontSize: 16, color: '#222' },
-  itemTextCurrent: { color: '#0B7A75', fontWeight: '700' },
+  itemTextCurrent: { color: colors.menuSelectedText, fontWeight: '700' },
   divider: { height: 1, backgroundColor: '#EEF0F2', marginVertical: 8 },
 });

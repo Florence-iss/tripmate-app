@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import { deleteAccount } from '../api';
 import { supabase } from '../supabase';
+import { colors } from '../theme';
 
 const DELETE_WARNING = 'This deletes your login and all your saved trips. It can’t be undone.';
 
@@ -116,13 +117,13 @@ const styles = StyleSheet.create({
   value: { fontSize: 16, color: '#222' },
   secondary: {
     borderWidth: 1,
-    borderColor: '#0B7A75',
+    borderColor: colors.button,
     borderRadius: 12,
     paddingVertical: 11,
     alignItems: 'center',
     marginTop: 14,
   },
-  secondaryText: { color: '#0B7A75', fontWeight: '600', fontSize: 16 },
+  secondaryText: { color: colors.button, fontWeight: '700', fontSize: 16 },
   pressed: { opacity: 0.7 },
   dangerCard: { borderColor: '#F3C7CD' },
   dangerTitle: { fontSize: 17, fontWeight: '700', color: '#B00020' },

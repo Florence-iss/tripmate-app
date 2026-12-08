@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, Vie
 import type { AuthError } from '@supabase/supabase-js';
 
 import { emailLink, emailLinkTarget, supabase } from '../supabase';
+import { colors } from '../theme';
 import {
   confirmProblem,
   emailProblem,
@@ -417,7 +418,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, color: '#555', marginBottom: 4, marginTop: 6 },
   error: { color: '#B00020', backgroundColor: '#FDECEE', fontSize: 13, padding: 10, borderRadius: 10, marginBottom: 8 },
   primary: {
-    backgroundColor: '#0B7A75',
+    backgroundColor: colors.button,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',
@@ -425,7 +426,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   pressed: { opacity: 0.7 },
-  primaryText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  primaryText: { color: colors.buttonText, fontWeight: '700', fontSize: 16 },
   // maxWidth keeps the form a comfortable width on computer screens
   page: { paddingBottom: 48, width: '100%', maxWidth: 460, alignSelf: 'center' },
   back: { alignSelf: 'flex-start', marginBottom: 8 },

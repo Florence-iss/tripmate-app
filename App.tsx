@@ -24,6 +24,7 @@ import { CityField } from './src/components/CityField';
 import { LoginPage } from './src/components/LoginPage';
 import { TopBar } from './src/components/Menu';
 import { PlanningStatus } from './src/components/PlanningStatus';
+import { PackingPage } from './src/components/PackingPage';
 import { ProfilePage } from './src/components/ProfilePage';
 import { SavedTrips } from './src/components/SavedTrips';
 import { WebDateInput } from './src/components/WebDateInput';
@@ -38,6 +39,7 @@ import {
 } from './src/navigation';
 import { clearAddress, emailLink, supabase } from './src/supabase';
 import type { Money, TransportMode, TravelStyle, TripPlan } from './src/types';
+import { colors } from './src/theme';
 
 const STYLES: { value: TravelStyle; label: string }[] = [
   { value: 'BUDGET', label: 'Budget' },
@@ -88,6 +90,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(!supabase); // false until we know whether the user is logged in
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [page, setPage] = useState<Page>(startPage);
+  const [packingVisit, setPackingVisit] = useState(0); // a new visit to the packing page starts fresh
+  const [packingNow, setPackingNow] = useState(false); // opened from a plan: make the list straight away
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const resultsY = useRef(0);
@@ -97,8 +101,21 @@ export default function App() {
     setTabTitle(page);
   }, [page]);
 
+  /** Opens the packing list for a planned trip, already filled in and made. */
+  function openPacking(trip: TripPlan) {
+    setCountry(trip.country);
+    setCity(trip.city);
+    setStartDate(trip.startDate);
+    setEndDate(trip.endDate);
+    navigate('packing', true);
+  }
+
   /** Opens a page from the menu or a link; the browser's Back button returns to the previous one. */
-  function navigate(target: Page) {
+  function navigate(target: Page, makePackingList = false) {
+    if (target === 'packing') {
+      setPackingNow(makePackingList);
+      setPackingVisit((n) => n + 1);
+    }
     pushAddress(target);
     setPage(target);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -211,6 +228,34 @@ export default function App() {
           : 'loading'
         : page;
 
+  /** City, country and dates: shared by the planner and the packing list, so both are about the same trip. */
+  const whereAndWhen = (
+    <>
+      <CityField
+        city={city}
+        onChangeCity={setCity}
+        onPick={(pick) => {
+          setCity(pick.city);
+          setCountry(pick.country);
+        }}
+      />
+      <Field label="Country" value={country} onChangeText={setCountry} />
+      <View style={styles.row}>
+        <View style={styles.flex}>
+          <DateField label="Start date" value={startDate} onChange={setStartDate} minimumDate={new Date()} />
+        </View>
+        <View style={styles.flex}>
+          <DateField
+            label="End date"
+            value={endDate}
+            onChange={setEndDate}
+            minimumDate={parseLocalDate(startDate)}
+          />
+        </View>
+      </View>
+    </>
+  );
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -242,6 +287,19 @@ export default function App() {
             </View>
           ) : null}
 
+          {shown === 'packing' ? (
+            <PackingPage
+              key={packingVisit}
+              trip={{ country, city, startDate, endDate }}
+              loggedIn={session !== null}
+              startNow={packingNow}
+              onBack={goBack}
+              onLogin={() => navigate('login')}
+            >
+              {whereAndWhen}
+            </PackingPage>
+          ) : null}
+
           {shown === 'profile' && session ? <ProfilePage session={session} onBack={goBack} /> : null}
 
           {shown === 'plan' ? (
@@ -249,33 +307,7 @@ export default function App() {
               <Text style={styles.subtitle}>Where and when are you going?</Text>
               <AccountNotice session={session} onLogin={() => navigate('login')} />
 
-              <CityField
-                city={city}
-                onChangeCity={setCity}
-                onPick={(pick) => {
-                  setCity(pick.city);
-                  setCountry(pick.country);
-                }}
-              />
-              <Field label="Country" value={country} onChangeText={setCountry} />
-              <View style={styles.row}>
-                <View style={styles.flex}>
-                  <DateField
-                    label="Start date"
-                    value={startDate}
-                    onChange={setStartDate}
-                    minimumDate={new Date()}
-                  />
-                </View>
-                <View style={styles.flex}>
-                  <DateField
-                    label="End date"
-                    value={endDate}
-                    onChange={setEndDate}
-                    minimumDate={parseLocalDate(startDate)}
-                  />
-                </View>
-              </View>
+              {whereAndWhen}
 
               <Text style={styles.label}>Travellers</Text>
               <View style={styles.stepper}>
@@ -338,6 +370,11 @@ export default function App() {
                 ) : null}
 
                 {saveMessage ? <Text style={styles.saveMessage}>{saveMessage}</Text> : null}
+                {plan ? (
+                  <Pressable onPress={() => openPacking(plan)} accessibilityRole="link">
+                    <Text style={styles.loginNudge}>🎒 Make a packing list for this trip</Text>
+                  </Pressable>
+                ) : null}
                 {plan && <PlanView plan={plan} />}
               </View>
             </>
@@ -627,7 +664,7 @@ const styles = StyleSheet.create({
   },
   pickerDoneText: { fontSize: 17, color: '#0B7A75', fontWeight: '600' },
   button: {
-    backgroundColor: '#0B7A75',
+    backgroundColor: colors.button,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -635,7 +672,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   buttonPressed: { opacity: 0.7 },
-  buttonText: { color: '#fff', fontSize: 17, fontWeight: '600' },
+  buttonText: { color: colors.buttonText, fontSize: 17, fontWeight: '700' },
   buttonBusy: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   error: { color: '#B00020', backgroundColor: '#FDECEE', padding: 12, borderRadius: 10, marginBottom: 16 },
   heading: { fontSize: 20, fontWeight: '700', marginBottom: 12 },
@@ -669,9 +706,9 @@ const styles = StyleSheet.create({
     borderColor: '#D5D9DE',
     backgroundColor: '#fff',
   },
-  choiceSelected: { backgroundColor: '#0B7A75', borderColor: '#0B7A75' },
+  choiceSelected: { backgroundColor: colors.button, borderColor: colors.button },
   choiceText: { fontSize: 14, color: '#333' },
-  choiceTextSelected: { color: '#fff', fontWeight: '600' },
+  choiceTextSelected: { color: colors.buttonText, fontWeight: '700' },
   choiceDisabled: { opacity: 0.4 },
   photoBox: { marginBottom: 6 },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 10, backgroundColor: '#E4E7EB' },
@@ -679,13 +716,13 @@ const styles = StyleSheet.create({
   link: { color: '#0B5CAD', fontSize: 13, marginTop: 4, fontWeight: '600' },
   saveButton: {
     borderWidth: 1,
-    borderColor: '#0B7A75',
+    borderColor: colors.button,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
     marginBottom: 8,
   },
-  saveButtonText: { color: '#0B7A75', fontSize: 16, fontWeight: '600' },
+  saveButtonText: { color: colors.button, fontSize: 16, fontWeight: '700' },
   saveMessage: { color: '#0B7A75', fontSize: 13, marginBottom: 12 },
   loginNudge: {
     color: '#0B5CAD',
