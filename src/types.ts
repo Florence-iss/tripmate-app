@@ -23,7 +23,7 @@ export type Stay = {
   longitude: number | null;
 };
 
-export type Money = { local: number; sgd: number };
+export type Money = { local: number; sgd: number | null }; // sgd is null if no exchange rate was available
 
 export type Stop = {
   order: number;
@@ -62,6 +62,8 @@ export type TripPlan = {
   carRental: { type: string; pricePerDay: Money }[];
   days: Day[];
   notice: string | null; // e.g. why this is a free sample plan instead of an AI plan
+  /** Every day's budget added up by the backend; null if no day has a budget. Flights, hotel, shopping not included. */
+  tripCost?: TripCost | null;
 };
 
 export type ApiError = { error: string; details?: string[] };
@@ -97,3 +99,6 @@ export type PackingList = {
   weatherNote: string | null;
 };
 export type PackingRequest = { country: string; city: string; startDate: string; endDate: string };
+
+/** The whole trip's rough cost for the group, and per traveller. */
+export type TripCost = { entry: Money; food: Money; transport: Money; total: Money; perPerson: Money };

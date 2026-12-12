@@ -509,7 +509,11 @@ function Choice<T extends string>(props: {
 }
 
 function PlanView({ plan }: { plan: TripPlan }) {
-  const money = (m: Money) => `${m.local.toLocaleString()} ${plan.localCurrency} (S$${m.sgd.toFixed(2)})`;
+  const money = (m: Money) =>
+    `${m.local.toLocaleString()} ${plan.localCurrency}${m.sgd === null ? '' : ` (S$${m.sgd.toFixed(2)})`}`;
+  const sgdOrLocal = (m: Money) =>
+    m.sgd === null ? `${m.local.toLocaleString()} ${plan.localCurrency}` : `S$${Math.round(m.sgd).toLocaleString()}`;
+  const cost = plan.tripCost;
 
   return (
     <View>
@@ -525,6 +529,25 @@ function PlanView({ plan }: { plan: TripPlan }) {
             Couldn’t find “{plan.stay.requested}”, so trips to and from it aren’t counted. Try the full hotel name.
           </Text>
         )
+      ) : null}
+
+      {cost ? (
+        <View style={styles.costCard}>
+          <Text style={styles.costLabel}>Trip total, roughly</Text>
+          <Text style={styles.costTotal}>
+            {cost.total.local.toLocaleString()} {plan.localCurrency}
+            {cost.total.sgd !== null ? <Text style={styles.costSgd}>  ≈ S${cost.total.sgd.toFixed(2)}</Text> : null}
+          </Text>
+          <Text style={styles.costLine}>
+            {plan.travelers > 1
+              ? `For ${plan.travelers} travellers · about ${sgdOrLocal(cost.perPerson)} each`
+              : `For 1 traveller · ${plan.days.length} ${plan.days.length === 1 ? 'day' : 'days'}`}
+          </Text>
+          <Text style={styles.costLine}>
+            Entry {money(cost.entry)} · Food {money(cost.food)} · Transport {money(cost.transport)}
+          </Text>
+          <Text style={styles.costNote}>Not included: flights, hotel and shopping.</Text>
+        </View>
       ) : null}
 
       {plan.days.map((day) => (
@@ -578,6 +601,14 @@ function PlanView({ plan }: { plan: TripPlan }) {
           ) : null}
         </View>
       ))}
+
+      {cost ? (
+        <Text style={styles.costRepeat}>
+          Whole trip: {money(cost.total)}
+          {plan.travelers > 1 ? ` · about ${sgdOrLocal(cost.perPerson)} each` : ''} · not counting flights, hotel and
+          shopping
+        </Text>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Things to bring</Text>
@@ -673,6 +704,21 @@ const styles = StyleSheet.create({
   stopName: { fontSize: 15, fontWeight: '600' },
   limit: { color: '#9A5B00', fontSize: 13 },
   total: { fontWeight: '700', marginTop: 6 },
+  costCard: {
+    backgroundColor: colors.menuSelected,
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.button,
+    gap: 4,
+  },
+  costLabel: { fontSize: 13, fontWeight: '700', color: colors.menuSelectedText, textTransform: 'uppercase' },
+  costTotal: { fontSize: 24, fontWeight: '800', color: '#1A1A1A' },
+  costSgd: { fontSize: 18, fontWeight: '700', color: colors.menuSelectedText },
+  costLine: { fontSize: 14, color: '#444' },
+  costNote: { fontSize: 12, color: '#7A6A60', marginTop: 2 },
+  costRepeat: { fontSize: 14, fontWeight: '600', color: '#444', marginBottom: 12, textAlign: 'center' },
   bold: { fontWeight: '600' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 12 },
   stepButton: {
