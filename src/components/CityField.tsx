@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { suggestCities, type CitySuggestion } from '../api';
+import { colors } from '../theme';
 
 const WAIT_MS = 300; // ask the server once typing pauses, not on every letter
 
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
   },
   item: { paddingHorizontal: 12, paddingVertical: 10 },
   divider: { borderTopWidth: 1, borderTopColor: '#EEF0F2' },
-  pressed: { backgroundColor: '#EEF6F5' },
+  pressed: { backgroundColor: colors.menuHover },
   city: { fontSize: 16, color: '#111' },
   where: { fontSize: 13, color: '#666', marginTop: 1 },
 });

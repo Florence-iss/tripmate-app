@@ -55,7 +55,6 @@ function matches(c: CurrencyRate, search: string) {
 export function MoneyPage(props: {
   /** The currency to start with, e.g. the planned trip's. */
   currency: string | null;
-  onBack: () => void;
 }) {
   const [rates, setRates] = useState<MoneyRates | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -148,12 +147,6 @@ export function MoneyPage(props: {
 
   return (
     <View>
-      <Pressable onPress={props.onBack} accessibilityRole="link" style={styles.backLink} hitSlop={8}>
-        <Text style={styles.backLinkText}>← Back to trip planner</Text>
-      </Pressable>
-      <Text style={styles.title} accessibilityRole="header">
-        Money converter
-      </Text>
       <Text style={styles.intro}>A rough guide with today&apos;s rate. Type on either side.</Text>
 
       {loading ? <ActivityIndicator style={styles.loading} /> : null}
@@ -285,9 +278,6 @@ export function MoneyPage(props: {
 }
 
 const styles = StyleSheet.create({
-  backLink: { alignSelf: 'flex-start', marginBottom: 8 },
-  backLinkText: { color: '#0B5CAD', fontWeight: '600', fontSize: 14 },
-  title: { fontSize: 20, fontWeight: '600', color: '#0B3B5B', marginBottom: 4 },
   intro: { color: '#555', fontSize: 14, marginBottom: 12 },
   loading: { marginVertical: 24 },
   error: { color: '#B00020', backgroundColor: '#FDECEE', padding: 12, borderRadius: 10, marginBottom: 12 },
@@ -340,5 +330,5 @@ const styles = StyleSheet.create({
   cheatLocal: { fontSize: 15, color: '#1A1A1A' },
   cheatSgd: { fontSize: 15, fontWeight: '700', color: colors.menuSelectedText },
   footnote: { color: '#777', fontSize: 12, marginBottom: 24 },
-  link: { color: '#0B5CAD', fontWeight: '600' },
+  link: { color: colors.link, fontWeight: '600' },
 });

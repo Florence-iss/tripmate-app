@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getPhoto } from '../api';
+import { colors } from '../theme';
 
 /**
  * A place's photo, loaded only when the user taps "Show photo": each photo is a paid Google call, so plans don't
@@ -53,6 +54,6 @@ const styles = StyleSheet.create({
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 10, backgroundColor: '#E4E7EB' },
   credit: { fontSize: 11, color: '#888', marginTop: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2, flexWrap: 'wrap' },
-  link: { color: '#0B5CAD', fontSize: 13, fontWeight: '600' },
+  link: { color: colors.link, fontSize: 13, fontWeight: '600' },
   problem: { color: '#888', fontSize: 12 },
 });

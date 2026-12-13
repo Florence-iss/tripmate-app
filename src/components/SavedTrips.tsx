@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { deleteTrip, getTrip, listTrips } from '../api';
 import type { SavedTripSummary, TripPlan } from '../types';
 import { Appear } from './Look';
+import { colors } from '../theme';
 
 /** The logged-in user's saved trips: open one, or delete it. */
 export function SavedTrips(props: { onOpen: (plan: TripPlan) => void; onClose?: () => void }) {
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 16, gap: 6 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontSize: 17, fontWeight: '700' },
-  link: { color: '#0B5CAD', fontWeight: '600' },
+  link: { color: colors.link, fontWeight: '600' },
   error: { color: '#B00020' },
   muted: { color: '#666', fontSize: 13 },
   trip: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#EEF0F2' },

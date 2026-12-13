@@ -110,7 +110,7 @@ export function ProfilePage(props: { session: Session; onBack: () => void }) {
 const styles = StyleSheet.create({
   page: { paddingBottom: 48, gap: 12 },
   back: { alignSelf: 'flex-start' },
-  link: { color: '#0B5CAD', fontWeight: '600', fontSize: 14 },
+  link: { color: colors.link, fontWeight: '600', fontSize: 14 },
   heading: { fontSize: 24, fontWeight: '700', color: '#0B3B5B' },
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#E3E7EB', gap: 4 },
   label: { fontSize: 13, color: '#777', marginTop: 6 },

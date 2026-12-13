@@ -20,7 +20,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createPlan, saveTrip } from './src/api';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
-import { Hero } from './src/components/Hero';
+import { Hero, PageBanner } from './src/components/Hero';
 import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
 import { TabBar, TopBar } from './src/components/Menu';
@@ -32,7 +32,7 @@ import { SavedTrips } from './src/components/SavedTrips';
 import { SettingsPage } from './src/components/SettingsPage';
 import { StopPhoto } from './src/components/StopPhoto';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './src/components/TripChoices';
-import { type FamousPlace } from './src/places';
+import { PAGE_BANNERS, type FamousPlace } from './src/places';
 import { loadTripDefaults, type TripDefaults } from './src/settings';
 import { WebDateInput } from './src/components/WebDateInput';
 import {
@@ -298,11 +298,14 @@ export default function App() {
           {/* The home page opens with a big photo and famous places; other pages with the sunset sky band */}
           {shown === 'plan' ? (
             <Hero header={header(true)} onStart={scrollToPlanner} onPick={pickPlace} />
+          ) : shown === 'trips' || shown === 'packing' || shown === 'money' ? (
+            <PageBanner header={header(true)} banner={PAGE_BANNERS[shown]} />
           ) : (
             <SkyBand />
           )}
           <View style={styles.content} onLayout={(e) => { contentY.current = e.nativeEvent.layout.y; }}>
-          {shown !== 'plan' ? header(false) : null}
+          {/* Pages without a photo at the top get the plain title, menu and tabs */}
+          {!['plan', 'trips', 'packing', 'money'].includes(shown) ? header(false) : null}
 
           {shown === 'loading' ? <ActivityIndicator style={styles.pageLoading} /> : null}
 
@@ -310,9 +313,6 @@ export default function App() {
 
           {shown === 'trips' ? (
             <View>
-              <Pressable onPress={goBack} accessibilityRole="link" style={styles.backLink} hitSlop={8}>
-                <Text style={styles.backLinkText}>← Back to trip planner</Text>
-              </Pressable>
               <SavedTrips
                 onOpen={(saved) => {
                   setPlan(saved);
@@ -329,7 +329,6 @@ export default function App() {
               trip={{ country, city, startDate, endDate }}
               loggedIn={session !== null}
               startNow={packingNow}
-              onBack={goBack}
               onLogin={() => navigate('login')}
             >
               {whereAndWhen}
@@ -337,7 +336,7 @@ export default function App() {
           ) : null}
 
           {shown === 'money' ? (
-            <MoneyPage key={moneyVisit} currency={plan?.localCurrency ?? null} onBack={goBack} />
+            <MoneyPage key={moneyVisit} currency={plan?.localCurrency ?? null} />
           ) : null}
 
           {shown === 'settings' ? <SettingsPage onBack={goBack} onChange={applyDefaults} /> : null}
@@ -662,7 +661,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 20, fontWeight: '600', color: '#0B3B5B', marginBottom: 12 },
   pageLoading: { marginTop: 32 },
   backLink: { alignSelf: 'flex-start', marginBottom: 8 },
-  backLinkText: { color: '#0B5CAD', fontWeight: '600', fontSize: 14 },
+  backLinkText: { color: colors.link, fontWeight: '600', fontSize: 14 },
   row: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1 },
   field: { marginBottom: 12 },
@@ -698,7 +697,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     padding: 16,
   },
-  pickerDoneText: { fontSize: 17, color: '#0B7A75', fontWeight: '600' },
+  pickerDoneText: { fontSize: 17, color: colors.accent, fontWeight: '600' },
   button: {
     backgroundColor: colors.button,
     borderRadius: 12,
@@ -715,7 +714,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 12, gap: 4 },
   cardTitle: { fontSize: 17, fontWeight: '700' },
   muted: { color: '#666', fontSize: 13 },
-  stop: { borderLeftWidth: 3, borderLeftColor: '#0B7A75', paddingLeft: 10, marginVertical: 6 },
+  stop: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginVertical: 6 },
   stopName: { fontSize: 15, fontWeight: '600' },
   limit: { color: '#9A5B00', fontSize: 13 },
   total: { fontWeight: '700', marginTop: 6 },
@@ -735,7 +734,7 @@ const styles = StyleSheet.create({
   costNote: { fontSize: 12, color: '#7A6A60', marginTop: 2 },
   costRepeat: { fontSize: 14, fontWeight: '600', color: '#444', marginBottom: 12, textAlign: 'center' },
   bold: { fontWeight: '600' },
-  link: { color: '#0B5CAD', fontSize: 13, marginTop: 4, fontWeight: '600' },
+  link: { color: colors.link, fontSize: 13, marginTop: 4, fontWeight: '600' },
   saveButton: {
     borderWidth: 1,
     borderColor: colors.button,
@@ -745,17 +744,17 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   saveButtonText: { color: colors.button, fontSize: 16, fontWeight: '700' },
-  saveMessage: { color: '#0B7A75', fontSize: 13, marginBottom: 12 },
+  saveMessage: { color: colors.accent, fontSize: 13, marginBottom: 12 },
   loginNudge: {
-    color: '#0B5CAD',
+    color: colors.link,
     fontWeight: '600',
     fontSize: 13,
     textAlign: 'center',
     marginBottom: 12,
   },
   notice: {
-    color: '#0B3B5B',
-    backgroundColor: '#E6F1F8',
+    color: colors.infoText,
+    backgroundColor: colors.infoBackground,
     fontSize: 13,
     padding: 10,
     borderRadius: 10,

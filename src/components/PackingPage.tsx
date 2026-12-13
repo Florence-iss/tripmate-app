@@ -25,7 +25,6 @@ export function PackingPage(props: {
   loggedIn: boolean;
   /** Make the list straight away (e.g. opened from a planned trip). */
   startNow: boolean;
-  onBack: () => void;
   onLogin: () => void;
   children: ReactNode;
 }) {
@@ -100,12 +99,6 @@ export function PackingPage(props: {
 
   return (
     <View>
-      <Pressable onPress={props.onBack} accessibilityRole="link" style={styles.backLink} hitSlop={8}>
-        <Text style={styles.backLinkText}>← Back to trip planner</Text>
-      </Pressable>
-      <Text style={styles.title} accessibilityRole="header">
-        Packing list
-      </Text>
       <Text style={styles.intro}>
         Pick where and when. You&apos;ll get must-packs for the city, items for the weather, and the essentials.
       </Text>
@@ -275,9 +268,6 @@ function Check(props: { name: string; reason?: string; checked: boolean; onToggl
 }
 
 const styles = StyleSheet.create({
-  backLink: { alignSelf: 'flex-start', marginBottom: 8 },
-  backLinkText: { color: '#0B5CAD', fontWeight: '600', fontSize: 14 },
-  title: { fontSize: 20, fontWeight: '600', color: '#0B3B5B', marginBottom: 4 },
   intro: { color: '#555', fontSize: 14, marginBottom: 12 },
   button: {
     backgroundColor: colors.button,
@@ -302,7 +292,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 17, fontWeight: '700', marginBottom: 4 },
   note: { color: '#7A4A00', backgroundColor: '#FFF6E5', padding: 10, borderRadius: 8, fontSize: 13, marginBottom: 6 },
   aiNote: { color: '#888', fontSize: 12, marginTop: 6 },
-  link: { color: '#0B5CAD', fontSize: 14, fontWeight: '600', marginBottom: 4 },
+  link: { color: colors.link, fontSize: 14, fontWeight: '600', marginBottom: 4 },
   item: { flexDirection: 'row', gap: 12, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 8 },
   itemHover: { backgroundColor: colors.menuHover },
   box: {

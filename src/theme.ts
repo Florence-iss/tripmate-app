@@ -17,6 +17,13 @@ export const colors = {
   /** The sunset sky band at the top of every page, from the top down. */
   skyTop: '#FFD4BA',
   skyMiddle: '#FFE6D6',
+  /** Links ("Log in to save this trip", "← Back"…) and small accents: a dark sunset orange, readable on cream. */
+  link: '#B23A0B',
+  /** Lines and highlights, e.g. the line beside each stop in a plan. */
+  accent: '#D9480F',
+  /** Friendly notes ("This is a free sample plan…"): peach box, warm brown text. */
+  infoBackground: '#FFF1E8',
+  infoText: '#6B3A1F',
   /** The dotted flight path and plane in the sky band. */
   flightPath: 'rgba(217, 72, 15, 0.28)',
 };

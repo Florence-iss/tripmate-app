@@ -140,3 +140,30 @@ export const FAMOUS_PLACES: FamousPlace[] = [
     credit: { artist: "Avenue", license: "CC BY-SA 3.0", url: "https://commons.wikimedia.org/wiki/File:Lake_Wakatipu_from_Queenstown_gondola.jpg" },
   },
 ];
+
+/** A photo banner at the top of a page, with its title and tagline. */
+export type PageBannerInfo = { title: string; tagline: string; photo: ImageSourcePropType; credit: PhotoCredit };
+
+const creditOf = (key: string) => FAMOUS_PLACES.find((p) => p.key === key)!.credit;
+
+/** The photo banners of My trips, Packing and Money (wider crops of three of the famous-place photos). */
+export const PAGE_BANNERS: Record<'trips' | 'packing' | 'money', PageBannerInfo> = {
+  trips: {
+    title: 'MY TRIPS',
+    tagline: 'Every trip you’ve saved, ready when you are',
+    photo: require('../assets/places/banner-interlaken.jpg'),
+    credit: creditOf('interlaken'),
+  },
+  packing: {
+    title: 'PACKING LIST',
+    tagline: 'Must-packs for the city, the weather and the essentials',
+    photo: require('../assets/places/banner-krabi.jpg'),
+    credit: creditOf('krabi'),
+  },
+  money: {
+    title: 'MONEY',
+    tagline: 'Today’s rate, both ways, at a glance',
+    photo: require('../assets/places/banner-istanbul.jpg'),
+    credit: creditOf('istanbul'),
+  },
+};

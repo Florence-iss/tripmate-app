@@ -146,20 +146,20 @@ function NewPasswordCard(props: { email: string; onDone: () => void }) {
 
 const styles = StyleSheet.create({
   account: { marginBottom: 12 },
-  link: { color: '#0B5CAD', fontWeight: '600', fontSize: 14, marginBottom: 12 },
+  link: { color: colors.link, fontWeight: '600', fontSize: 14, marginBottom: 12 },
   muted: { color: '#777', fontSize: 13, marginBottom: 8 },
   error: { color: '#B00020', backgroundColor: '#FDECEE', fontSize: 13, padding: 10, borderRadius: 10, marginBottom: 8 },
   note: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: '#E8F5F3',
+    backgroundColor: colors.infoBackground,
     borderRadius: 10,
     padding: 12,
     marginBottom: 12,
   },
-  noteText: { flex: 1, color: '#0B4F4C', fontSize: 14 },
-  noteClose: { color: '#0B4F4C', fontSize: 14 },
+  noteText: { flex: 1, color: colors.infoText, fontSize: 14 },
+  noteClose: { color: colors.infoText, fontSize: 14 },
   card: {
     backgroundColor: '#fff',
     borderRadius: 16,

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { loadTripDefaults, saveTripDefaults, TRIPMATE_DEFAULTS, type TripDefaults } from '../settings';
 import { Appear } from './Look';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './TripChoices';
+import { colors } from '../theme';
 
 /**
  * Settings: the planner's starting choices (travellers, style, getting around). Each change is saved straight
@@ -72,12 +73,12 @@ export function SettingsPage(props: { onBack: () => void; onChange: (defaults: T
 
 const styles = StyleSheet.create({
   backLink: { alignSelf: 'flex-start', marginBottom: 8 },
-  backLinkText: { color: '#0B5CAD', fontWeight: '600', fontSize: 14 },
+  backLinkText: { color: colors.link, fontWeight: '600', fontSize: 14 },
   title: { fontSize: 20, fontWeight: '600', color: '#0B3B5B', marginBottom: 12 },
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 12 },
   cardTitle: { fontSize: 17, fontWeight: '700', marginBottom: 2 },
   intro: { color: '#555', fontSize: 14, marginBottom: 12 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   saved: { color: '#666', fontSize: 13 },
-  reset: { color: '#0B5CAD', fontWeight: '600', fontSize: 14 },
+  reset: { color: colors.link, fontWeight: '600', fontSize: 14 },
 });
