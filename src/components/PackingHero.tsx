@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ImageBackground, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, ImageBackground, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Fredoka_600SemiBold, Fredoka_700Bold, useFonts } from '@expo-google-fonts/fredoka';
 
 import type { CitySuggestion } from '../api';
 import { PACKING_PHOTO } from '../places';
-import { citySummary, firstSentences, type CitySummary } from '../wikipedia';
+import { citySummary, firstSentences, type CityPhoto, type CitySummary } from '../wikipedia';
 import { CityField } from './CityField';
 import { Credit } from './Hero';
 import { Appear } from './Look';
@@ -13,8 +13,9 @@ import { Appear } from './Look';
 const WIDE = 760; // wider than this: tips on the right, bigger title
 
 /**
- * The top of the Packing page: a photo above the clouds with a city search box, a big "Pack smart" title, a
- * "Make my list" button, a "Packing tips" link on the right and a short "About" at the bottom.
+ * The top of the Packing page: the chosen city's main Wikipedia photo (or a hike above the clouds) with a city
+ * search box, a big "Pack smart" title, a "Make my list" button, a "Packing tips" link on the right and a short
+ * "About" at the bottom. The photo always matches the About text: both come from the same Wikipedia page.
  * Searching only fills in the form below (making the list is still the button's job, as it can use AI).
  */
 export function PackingHero(props: {
@@ -32,6 +33,8 @@ export function PackingHero(props: {
   const [search, setSearch] = useState('');
   const [openFor, setOpenFor] = useState<string | null>(null); // which city's About is opened up
   const [about, setAbout] = useState<{ key: string; summary: CitySummary | null } | null>(null);
+  // The city's photo, matching the About text; changed only once it has loaded, so the top never goes blank
+  const [photo, setPhoto] = useState<CityPhoto | null>(null);
 
   // Look the city up on Wikipedia once typing in the form pauses
   const city = props.city.trim();
@@ -42,13 +45,20 @@ export function PackingHero(props: {
     let current = true;
     const timer = setTimeout(async () => {
       const summary = await citySummary(city, country);
-      if (current) setAbout({ key, summary });
+      if (!current) return;
+      setAbout({ key, summary });
+      if (summary?.photo) await Image.prefetch(summary.photo.uri).catch(() => false);
+      if (current) setPhoto(summary?.photo ?? null);
     }, 500);
     return () => {
       current = false;
       clearTimeout(timer);
     };
   }, [city, country, key]);
+  // A search for another city than the form's (the city was changed below) is old: clear it
+  useEffect(() => {
+    setSearch((old) => (old && !old.toLowerCase().startsWith(city.toLowerCase()) ? '' : old));
+  }, [city]);
   const summary = about?.key === key ? about.summary : null;
   const shortSummary = firstSentences(summary?.text ?? '', 2);
   const aboutOpen = openFor === key;
@@ -62,7 +72,7 @@ export function PackingHero(props: {
 
   return (
     <ImageBackground
-      source={PACKING_PHOTO.photo}
+      source={photo ? { uri: photo.uri } : PACKING_PHOTO.photo}
       resizeMode="cover"
       style={[styles.hero, wide && styles.heroWide]}
       imageStyle={styles.fill}
@@ -171,7 +181,7 @@ export function PackingHero(props: {
           )}
         </View>
       </View>
-      <Credit credit={PACKING_PHOTO.credit} style={styles.credit} />
+      <Credit credit={photo?.credit ?? PACKING_PHOTO.credit} style={styles.credit} />
     </ImageBackground>
   );
 }

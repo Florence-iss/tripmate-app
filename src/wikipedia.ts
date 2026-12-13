@@ -1,5 +1,11 @@
-/** A short summary of a city from Wikipedia (real text, free, no key). Its licence asks us to link back. */
-export type CitySummary = { title: string; text: string; url: string };
+import type { PhotoCredit } from './places';
+
+/**
+ * A short summary of a city from Wikipedia (real text, free, no key). Its licence asks us to link back.
+ * `photo` is the page's own main photo (usually the city's best-known sight), with the credit its licence needs.
+ */
+export type CitySummary = { title: string; text: string; url: string; photo: CityPhoto | null };
+export type CityPhoto = { uri: string; credit: PhotoCredit };
 
 const cache = new Map<string, Promise<CitySummary | null>>();
 
@@ -21,6 +27,7 @@ async function lookUp(title: string, country: string): Promise<CitySummary | nul
     title?: string;
     extract?: string;
     content_urls?: { desktop?: { page?: string } };
+    originalimage?: { source?: string };
   };
   // "may refer to" pages list several places; skip them
   if (page.type !== 'standard' || !page.extract || !page.title) return null;
@@ -28,7 +35,62 @@ async function lookUp(title: string, country: string): Promise<CitySummary | nul
   // Make sure it's the right place: the summary must mention the country (Georgetown in Guyana isn't Penang's)
   const c = country.toLowerCase();
   if (!text.toLowerCase().includes(c) && !page.title.toLowerCase().includes(c)) return null;
-  return { title: page.title, text, url: page.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${title}` };
+  return {
+    title: page.title,
+    text,
+    url: page.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${title}`,
+    photo: await commonsPhoto(page.originalimage?.source),
+  };
+}
+
+/** Drops HTML tags and extra spaces from Commons' credit fields. */
+function plain(html: string | undefined) {
+  return (html ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * A page's main photo from Wikimedia Commons, 1920 px wide, with its author and licence. Only real, free photos
+ * that are wide enough for the top of the page: maps and logos (SVG/PNG), photos that aren't on Commons (not free to
+ * reuse), tall photos and small ones are skipped, and the page keeps its usual photo.
+ */
+async function commonsPhoto(source: string | undefined): Promise<CityPhoto | null> {
+  if (!source) return null;
+  const name = decodeURIComponent(source.split('?')[0].split('/').pop() ?? '').replace(/^\d+px-/, '');
+  if (!/\.jpe?g$/i.test(name)) return null;
+  try {
+    const url =
+      'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo' +
+      `&iiprop=url|size|extmetadata&iiurlwidth=1920&titles=${encodeURIComponent(`File:${name}`)}`;
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const answer = (await response.json()) as {
+      query?: {
+        pages?: Record<
+          string,
+          {
+            missing?: string;
+            imageinfo?: {
+              width?: number;
+              height?: number;
+              thumburl?: string;
+              url?: string;
+              descriptionurl?: string;
+              extmetadata?: Record<string, { value?: string }>;
+            }[];
+          }
+        >;
+      };
+    };
+    const info = Object.values(answer.query?.pages ?? {})[0]?.imageinfo?.[0];
+    if (!info?.width || !info.height || info.width < 1000 || info.width <= info.height) return null;
+    const uri = info.thumburl ?? info.url;
+    const artist = plain(info.extmetadata?.Artist?.value);
+    const license = plain(info.extmetadata?.LicenseShortName?.value);
+    if (!uri || !info.descriptionurl || !license) return null; // no licence = can't show it
+    return { uri, credit: { artist: artist || 'Wikimedia Commons', license, url: info.descriptionurl } };
+  } catch {
+    return null;
+  }
 }
 
 /**
