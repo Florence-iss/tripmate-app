@@ -65,9 +65,14 @@ export function MoneyPage(props: {
   const [sgdText, setSgdText] = useState('');
   const [typedIn, setTypedIn] = useState<'local' | 'sgd'>('local');
 
-  async function load() {
+  /** "Try again" after a failure. */
+  function retry() {
     setLoading(true);
     setError(null);
+    fetchRates();
+  }
+
+  async function fetchRates() {
     try {
       const today = await getRates();
       const saved = await AsyncStorage.getItem(LAST_CURRENCY_KEY).catch(() => null);
@@ -83,7 +88,7 @@ export function MoneyPage(props: {
   }
 
   useEffect(() => {
-    load();
+    fetchRates();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -155,7 +160,7 @@ export function MoneyPage(props: {
       {error ? (
         <View>
           <Text style={styles.error}>{error}</Text>
-          <Pressable style={({ pressed }) => [styles.button, pressed && styles.pressed]} onPress={load}>
+          <Pressable style={({ pressed }) => [styles.button, pressed && styles.pressed]} onPress={retry}>
             <Text style={styles.buttonText}>Try again</Text>
           </Pressable>
         </View>
@@ -210,6 +215,7 @@ export function MoneyPage(props: {
                   style={[styles.chip, selected && styles.chipSelected]}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
+                  aria-pressed={selected}
                   accessibilityLabel={byCode.get(c)?.name ?? c}
                 >
                   <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{c}</Text>

@@ -6,9 +6,17 @@ import { colors } from '../theme';
 
 type Item = { page: Page; label: string; icon: string };
 
+/** The main pages, as tabs under the top bar. */
+const TABS: Item[] = [
+  { page: 'plan', label: 'Plan', icon: '🧭' },
+  { page: 'trips', label: 'My trips', icon: '🧳' },
+  { page: 'packing', label: 'Packing', icon: '🎒' },
+  { page: 'money', label: 'Money', icon: '💱' },
+];
+
 /**
  * The bar at the top of every page: "TripMate" (back to the planner) and a ☰ button that opens the menu.
- * New features (settings …) get a line in `items` below as they're built.
+ * The menu holds the account (Profile or Log in, Log out) and Settings; the main pages are tabs (`TabBar`).
  */
 export function TopBar(props: {
   page: Page;
@@ -28,13 +36,10 @@ export function TopBar(props: {
 
   const loggedIn = props.email !== null;
   const items: Item[] = [
-    { page: 'plan', label: 'Plan a trip', icon: '🧭' },
-    { page: 'trips', label: 'My trips', icon: '🧳' },
-    { page: 'packing', label: 'Packing list', icon: '🎒' },
-    { page: 'money', label: 'Money converter', icon: '💱' },
     loggedIn
       ? { page: 'profile', label: 'Profile', icon: '👤' }
       : { page: 'login', label: 'Log in or create account', icon: '🔑' },
+    { page: 'settings', label: 'Settings', icon: '⚙️' },
   ];
 
   function go(page: Page) {
@@ -87,6 +92,7 @@ export function TopBar(props: {
                   ]}
                   accessibilityRole="menuitem"
                   accessibilityState={{ selected: current }}
+                  aria-current={current ? 'page' : undefined}
                 >
                   <Text style={styles.itemIcon}>{item.icon}</Text>
                   <Text style={[styles.itemText, current && styles.itemTextCurrent]}>{item.label}</Text>
@@ -116,6 +122,36 @@ export function TopBar(props: {
           </Pressable>
         </Pressable>
       </Modal>
+    </View>
+  );
+}
+
+/** Plan · My trips · Packing · Money: always on screen, the page you're on is underlined in orange. */
+export function TabBar(props: { page: Page; onNavigate: (page: Page) => void }) {
+  return (
+    <View style={styles.tabs} accessibilityRole="tablist">
+      {TABS.map((tab) => {
+        const current = tab.page === props.page;
+        return (
+          <Pressable
+            key={tab.page}
+            onPress={() => props.onNavigate(tab.page)}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+              styles.tab,
+              (pressed || hovered) && !current && styles.tabHover,
+              current && styles.tabCurrent,
+            ]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: current }}
+            aria-selected={current}
+          >
+            <Text style={styles.tabIcon}>{tab.icon}</Text>
+            <Text style={[styles.tabText, current && styles.tabTextCurrent]} numberOfLines={1}>
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -164,4 +200,27 @@ const styles = StyleSheet.create({
   itemText: { fontSize: 16, color: '#222' },
   itemTextCurrent: { color: colors.menuSelectedText, fontWeight: '700' },
   divider: { height: 1, backgroundColor: '#EEF0F2', marginVertical: 8 },
+  tabs: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#ECE6E1',
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderBottomWidth: 3,
+    borderBottomColor: 'transparent',
+  },
+  tabHover: { backgroundColor: colors.menuHover },
+  tabCurrent: { backgroundColor: colors.menuSelected, borderBottomColor: colors.button },
+  tabIcon: { fontSize: 18 },
+  tabText: { fontSize: 13, color: '#444', marginTop: 2 },
+  tabTextCurrent: { color: colors.menuSelectedText, fontWeight: '700' },
 });

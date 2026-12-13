@@ -21,13 +21,16 @@ import { createPlan, saveTrip } from './src/api';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
 import { LoginPage } from './src/components/LoginPage';
-import { TopBar } from './src/components/Menu';
+import { TabBar, TopBar } from './src/components/Menu';
 import { PlanningStatus } from './src/components/PlanningStatus';
 import { MoneyPage } from './src/components/MoneyPage';
 import { PackingPage } from './src/components/PackingPage';
 import { ProfilePage } from './src/components/ProfilePage';
 import { SavedTrips } from './src/components/SavedTrips';
+import { SettingsPage } from './src/components/SettingsPage';
 import { StopPhoto } from './src/components/StopPhoto';
+import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './src/components/TripChoices';
+import { loadTripDefaults, type TripDefaults } from './src/settings';
 import { WebDateInput } from './src/components/WebDateInput';
 import {
   LOGIN_REQUIRED,
@@ -41,19 +44,6 @@ import {
 import { clearAddress, emailLink, supabase } from './src/supabase';
 import type { Money, TransportMode, TravelStyle, TripPlan } from './src/types';
 import { colors } from './src/theme';
-
-const STYLES: { value: TravelStyle; label: string }[] = [
-  { value: 'BUDGET', label: 'Budget' },
-  { value: 'MIDRANGE', label: 'Mid-range' },
-  { value: 'COMFORT', label: 'Comfort' },
-];
-
-const TRANSPORTS: { value: TransportMode; label: string }[] = [
-  { value: 'TRANSIT', label: 'Public transport' },
-  { value: 'TAXI', label: 'Taxi' },
-  { value: 'CAR_WITH_DRIVER', label: 'Car + driver' },
-  { value: 'SELF_DRIVE', label: 'Self-drive' },
-];
 
 function daysFromToday(n: number): string {
   const d = new Date();
@@ -94,6 +84,17 @@ export default function App() {
   const [packingVisit, setPackingVisit] = useState(0); // a new visit to the packing page starts fresh
   const [packingNow, setPackingNow] = useState(false); // opened from a plan: make the list straight away
   const [moneyVisit, setMoneyVisit] = useState(0); // a new visit to the converter starts with the trip's currency
+
+  /** Puts the user's trip defaults (Settings) into the planner. */
+  function applyDefaults(defaults: TripDefaults) {
+    setTravelers(defaults.travelers);
+    setStyle(defaults.style);
+    setTransport(defaults.transport);
+  }
+
+  useEffect(() => {
+    loadTripDefaults().then(applyDefaults);
+  }, []);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const resultsY = useRef(0);
@@ -270,6 +271,7 @@ export default function App() {
             onNavigate={navigate}
             onLogOut={() => supabase?.auth.signOut()}
           />
+          <TabBar page={shown === 'loading' ? page : shown} onNavigate={navigate} />
 
           {shown === 'loading' ? <ActivityIndicator style={styles.pageLoading} /> : null}
 
@@ -307,6 +309,8 @@ export default function App() {
             <MoneyPage key={moneyVisit} currency={plan?.localCurrency ?? null} onBack={goBack} />
           ) : null}
 
+          {shown === 'settings' ? <SettingsPage onBack={goBack} onChange={applyDefaults} /> : null}
+
           {shown === 'profile' && session ? <ProfilePage session={session} onBack={goBack} /> : null}
 
           {shown === 'plan' ? (
@@ -316,26 +320,7 @@ export default function App() {
 
               {whereAndWhen}
 
-              <Text style={styles.label}>Travellers</Text>
-              <View style={styles.stepper}>
-                <Pressable
-                  style={[styles.stepButton, travelers <= 1 && styles.choiceDisabled]}
-                  onPress={() => setTravelers((n) => Math.max(1, n - 1))}
-                  disabled={travelers <= 1}
-                  accessibilityLabel="Fewer travellers"
-                >
-                  <Text style={styles.stepButtonText}>−</Text>
-                </Pressable>
-                <Text style={styles.stepValue}>{travelers}</Text>
-                <Pressable
-                  style={[styles.stepButton, travelers >= 12 && styles.choiceDisabled]}
-                  onPress={() => setTravelers((n) => Math.min(12, n + 1))}
-                  disabled={travelers >= 12}
-                  accessibilityLabel="More travellers"
-                >
-                  <Text style={styles.stepButtonText}>+</Text>
-                </Pressable>
-              </View>
+              <TravellersStepper value={travelers} onChange={setTravelers} />
 
               <Field
                 label="Staying at"
@@ -487,35 +472,6 @@ function DateField(props: {
           onChange={handleChange}
         />
       )}
-    </View>
-  );
-}
-
-function Choice<T extends string>(props: {
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{props.label}</Text>
-      <View style={styles.choices}>
-        {props.options.map((option) => {
-          const selected = option.value === props.value;
-          return (
-            <Pressable
-              key={option.value}
-              style={[styles.choice, selected && styles.choiceSelected]}
-              onPress={() => props.onChange(option.value)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-            >
-              <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
     </View>
   );
 }
@@ -732,32 +688,6 @@ const styles = StyleSheet.create({
   costNote: { fontSize: 12, color: '#7A6A60', marginTop: 2 },
   costRepeat: { fontSize: 14, fontWeight: '600', color: '#444', marginBottom: 12, textAlign: 'center' },
   bold: { fontWeight: '600' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 12 },
-  stepButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#D5D9DE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepButtonText: { fontSize: 22, color: '#0B3B5B' },
-  stepValue: { fontSize: 18, fontWeight: '600', minWidth: 24, textAlign: 'center' },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#D5D9DE',
-    backgroundColor: '#fff',
-  },
-  choiceSelected: { backgroundColor: colors.button, borderColor: colors.button },
-  choiceText: { fontSize: 14, color: '#333' },
-  choiceTextSelected: { color: colors.buttonText, fontWeight: '700' },
-  choiceDisabled: { opacity: 0.4 },
   link: { color: '#0B5CAD', fontSize: 13, marginTop: 4, fontWeight: '600' },
   saveButton: {
     borderWidth: 1,
