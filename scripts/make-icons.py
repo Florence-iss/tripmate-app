@@ -1,4 +1,4 @@
-"""Draws the TripMate icon set: bold white "TM" letters with a coral map pin, over a faint globe on teal.
+"""Draws the TripMate icon set: bold white "TM" letters with a golden map pin, over a faint globe on sunset orange.
 
 The letters are drawn as shapes (no font file), so there are no font licence questions.
 Needs Pillow. Usage, from the project folder:
@@ -11,11 +11,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-TEAL_LIGHT = (20, 160, 150)
-TEAL_DARK = (6, 84, 82)
-TEAL = (11, 122, 117)  # #0B7A75, the app's button colour
+ORANGE_LIGHT = (247, 127, 40)  # top-left: bright sunset orange
+ORANGE_DARK = (168, 50, 10)  # bottom-right: deep sunset red-orange
+ORANGE = (217, 72, 15)  # #D9480F, the app's button colour (src/theme.ts)
 WHITE = (255, 255, 255)
-CORAL = (255, 128, 92)
+GOLD = (255, 205, 80)  # the map pin, like a setting sun
 GLOBE = (255, 255, 255, 34)  # faint lines
 SS = 4  # draw 4x larger, then shrink, for smooth edges
 
@@ -65,13 +65,13 @@ class Canvas:
 
 
 def background(size):
-    """Diagonal teal gradient with a faint globe."""
+    """Diagonal sunset-orange gradient with a faint globe."""
     img = Image.new("RGB", (size, size))
     px = img.load()
     for y in range(size):
         for x in range(0, size):
             t = (x + y) / (2 * (size - 1))
-            px[x, y] = tuple(round(a + (b - a) * t) for a, b in zip(TEAL_LIGHT, TEAL_DARK))
+            px[x, y] = tuple(round(a + (b - a) * t) for a, b in zip(ORANGE_LIGHT, ORANGE_DARK))
     c = Canvas(img, size / 1024 / SS)
     w = 12
     cx, cy, r = 512, 540, 430
@@ -86,7 +86,7 @@ def background(size):
     return img
 
 
-def draw_mark(c, letters=WHITE, pin=CORAL, hole=WHITE):
+def draw_mark(c, letters=WHITE, pin=GOLD, hole=WHITE):
     for shape in T_SHAPES + M_SHAPES:
         c.d.polygon([c.P(*p) for p in shape], fill=letters)
     c.pin(*PIN, fill=pin, hole=hole)
