@@ -20,6 +20,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createPlan, saveTrip } from './src/api';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
+import { Hero } from './src/components/Hero';
 import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
 import { TabBar, TopBar } from './src/components/Menu';
@@ -31,6 +32,7 @@ import { SavedTrips } from './src/components/SavedTrips';
 import { SettingsPage } from './src/components/SettingsPage';
 import { StopPhoto } from './src/components/StopPhoto';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './src/components/TripChoices';
+import { type FamousPlace } from './src/places';
 import { loadTripDefaults, type TripDefaults } from './src/settings';
 import { WebDateInput } from './src/components/WebDateInput';
 import {
@@ -98,7 +100,9 @@ export default function App() {
   }, []);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const resultsY = useRef(0);
+  const resultsY = useRef(0); // where the plan results start, inside the page content
+  const contentY = useRef(0); // where the page content starts (below the home page's photo)
+  const plannerY = useRef(0); // where the planner starts, inside the page content
   const pageRef = useRef(page); // the login callbacks below need the current page
   useEffect(() => {
     pageRef.current = page;
@@ -179,7 +183,7 @@ export default function App() {
   useEffect(() => {
     if (plan) {
       setTimeout(() => {
-        scrollRef.current?.scrollTo({ y: resultsY.current - 16, animated: true });
+        scrollRef.current?.scrollTo({ y: contentY.current + resultsY.current - 16, animated: true });
       }, 150);
     }
   }, [plan]);
@@ -233,6 +237,31 @@ export default function App() {
           : 'loading'
         : page;
 
+  /** The TripMate title, ☰ menu and tabs; drawn over the photo on the home page. */
+  const header = (onPhoto: boolean) => (
+    <>
+      <TopBar
+        page={shown === 'loading' ? page : shown}
+        email={session?.user.email ?? null}
+        onNavigate={navigate}
+        onLogOut={() => supabase?.auth.signOut()}
+        onPhoto={onPhoto}
+      />
+      <TabBar page={shown === 'loading' ? page : shown} onNavigate={navigate} onPhoto={onPhoto} />
+    </>
+  );
+
+  function scrollToPlanner() {
+    scrollRef.current?.scrollTo({ y: contentY.current + plannerY.current - 12, animated: true });
+  }
+
+  /** A famous place card was tapped: fill in the planner with it and scroll there. */
+  function pickPlace(place: FamousPlace) {
+    setCity(place.city);
+    setCountry(place.country);
+    scrollToPlanner();
+  }
+
   /** City, country and dates: shared by the planner and the packing list, so both are about the same trip. */
   const whereAndWhen = (
     <>
@@ -266,15 +295,14 @@ export default function App() {
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
         <StatusBar style="dark" />
         <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <SkyBand />
-          <View style={styles.content}>
-          <TopBar
-            page={shown === 'loading' ? page : shown}
-            email={session?.user.email ?? null}
-            onNavigate={navigate}
-            onLogOut={() => supabase?.auth.signOut()}
-          />
-          <TabBar page={shown === 'loading' ? page : shown} onNavigate={navigate} />
+          {/* The home page opens with a big photo and famous places; other pages with the sunset sky band */}
+          {shown === 'plan' ? (
+            <Hero header={header(true)} onStart={scrollToPlanner} onPick={pickPlace} />
+          ) : (
+            <SkyBand />
+          )}
+          <View style={styles.content} onLayout={(e) => { contentY.current = e.nativeEvent.layout.y; }}>
+          {shown !== 'plan' ? header(false) : null}
 
           {shown === 'loading' ? <ActivityIndicator style={styles.pageLoading} /> : null}
 
@@ -318,7 +346,9 @@ export default function App() {
 
           {shown === 'plan' ? (
             <>
-              <Text style={styles.subtitle}>Where and when are you going?</Text>
+              <Text style={styles.subtitle} onLayout={(e) => { plannerY.current = e.nativeEvent.layout.y; }}>
+                Where and when are you going?
+              </Text>
               <AccountNotice session={session} onLogin={() => navigate('login')} />
 
               {whereAndWhen}

@@ -23,6 +23,8 @@ export function TopBar(props: {
   email: string | null; // null = logged out
   onNavigate: (page: Page) => void;
   onLogOut: () => void;
+  /** Drawn over the home page's photo: white title, see-through button. */
+  onPhoto?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -50,16 +52,16 @@ export function TopBar(props: {
   return (
     <View style={styles.bar}>
       <Pressable onPress={() => go('plan')} accessibilityRole="link" accessibilityLabel="TripMate home">
-        <Text style={styles.brand}>TripMate</Text>
+        <Text style={[styles.brand, props.onPhoto && styles.brandOnPhoto]}>TripMate</Text>
       </Pressable>
       <Pressable
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.menuButton, props.onPhoto && styles.menuButtonOnPhoto, pressed && styles.pressed]}
         accessibilityRole="button"
         accessibilityLabel="Open menu"
         hitSlop={8}
       >
-        <Text style={styles.menuIcon}>☰</Text>
+        <Text style={[styles.menuIcon, props.onPhoto && styles.onPhotoText]}>☰</Text>
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -127,9 +129,9 @@ export function TopBar(props: {
 }
 
 /** Plan · My trips · Packing · Money: always on screen, the page you're on is underlined in orange. */
-export function TabBar(props: { page: Page; onNavigate: (page: Page) => void }) {
+export function TabBar(props: { page: Page; onNavigate: (page: Page) => void; onPhoto?: boolean }) {
   return (
-    <View style={styles.tabs} accessibilityRole="tablist">
+    <View style={[styles.tabs, props.onPhoto && styles.tabsOnPhoto]} accessibilityRole="tablist">
       {TABS.map((tab) => {
         const current = tab.page === props.page;
         return (
@@ -138,7 +140,7 @@ export function TabBar(props: { page: Page; onNavigate: (page: Page) => void }) 
             onPress={() => props.onNavigate(tab.page)}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
               styles.tab,
-              (pressed || hovered) && !current && styles.tabHover,
+              (pressed || hovered) && !current && (props.onPhoto ? styles.tabHoverOnPhoto : styles.tabHover),
               current && styles.tabCurrent,
             ]}
             accessibilityRole="tab"
@@ -146,7 +148,10 @@ export function TabBar(props: { page: Page; onNavigate: (page: Page) => void }) 
             aria-selected={current}
           >
             <Text style={styles.tabIcon}>{tab.icon}</Text>
-            <Text style={[styles.tabText, current && styles.tabTextCurrent]} numberOfLines={1}>
+            <Text
+              style={[styles.tabText, props.onPhoto && styles.onPhotoText, current && styles.tabTextCurrent]}
+              numberOfLines={1}
+            >
               {tab.label}
             </Text>
           </Pressable>
@@ -223,4 +228,10 @@ const styles = StyleSheet.create({
   tabIcon: { fontSize: 18 },
   tabText: { fontSize: 13, color: '#444', marginTop: 2 },
   tabTextCurrent: { color: colors.menuSelectedText, fontWeight: '700' },
+  // Over the home page's photo
+  brandOnPhoto: { color: '#fff', textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: 8 },
+  menuButtonOnPhoto: { backgroundColor: 'rgba(255,255,255,0.16)', borderColor: 'rgba(255,255,255,0.55)' },
+  onPhotoText: { color: '#fff' },
+  tabsOnPhoto: { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.35)' },
+  tabHoverOnPhoto: { backgroundColor: 'rgba(255,255,255,0.18)' },
 });
