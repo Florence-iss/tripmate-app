@@ -317,6 +317,8 @@ export default function App() {
           ) : shown === 'packing' ? (
             <PackingHero
               header={header(true)}
+              city={city}
+              country={country}
               onPickCity={pickPackingCity}
               onStart={() => scrollInPacking(packingFormY.current)}
               onTips={() => scrollInPacking(packingTipsY.current)}

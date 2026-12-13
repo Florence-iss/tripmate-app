@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
-import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ImageBackground, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Fredoka_600SemiBold, Fredoka_700Bold, useFonts } from '@expo-google-fonts/fredoka';
 
 import type { CitySuggestion } from '../api';
 import { PACKING_PHOTO } from '../places';
+import { citySummary, firstSentences, type CitySummary } from '../wikipedia';
 import { CityField } from './CityField';
 import { Credit } from './Hero';
 import { Appear } from './Look';
@@ -18,6 +19,9 @@ const WIDE = 760; // wider than this: tips on the right, bigger title
  */
 export function PackingHero(props: {
   header: ReactNode;
+  /** The city and country in the form below: the About text describes this city. */
+  city: string;
+  country: string;
   onPickCity: (pick: CitySuggestion | { city: string; country: null }) => void;
   onStart: () => void;
   onTips: () => void;
@@ -26,7 +30,29 @@ export function PackingHero(props: {
   const wide = width > WIDE;
   const [fontsLoaded] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold });
   const [search, setSearch] = useState('');
-  const [aboutOpen, setAboutOpen] = useState(false);
+  const [openFor, setOpenFor] = useState<string | null>(null); // which city's About is opened up
+  const [about, setAbout] = useState<{ key: string; summary: CitySummary | null } | null>(null);
+
+  // Look the city up on Wikipedia once typing in the form pauses
+  const city = props.city.trim();
+  const country = props.country.trim();
+  const key = `${city}|${country}`.toLowerCase();
+  useEffect(() => {
+    if (city.length < 2 || country.length < 2) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const summary = await citySummary(city, country);
+      if (current) setAbout({ key, summary });
+    }, 500);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [city, country, key]);
+  const summary = about?.key === key ? about.summary : null;
+  const shortSummary = firstSentences(summary?.text ?? '', 2);
+  const aboutOpen = openFor === key;
+  const toggleAbout = () => setOpenFor(aboutOpen ? null : key);
   const display = fontsLoaded ? styles.display : null; // the system font until Fredoka has loaded
 
   function pick(choice: CitySuggestion) {
@@ -74,7 +100,10 @@ export function PackingHero(props: {
             <Pressable
               onPress={props.onStart}
               accessibilityRole="button"
-              style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.outline, (pressed || hovered) && styles.outlineActive]}
+              style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                styles.outline,
+                (pressed || hovered) && styles.outlineActive,
+              ]}
             >
               <Text style={styles.outlineText}>MAKE MY LIST</Text>
             </Pressable>
@@ -105,20 +134,41 @@ export function PackingHero(props: {
         </View>
 
         <View style={[styles.about, wide && styles.aboutWide]}>
-          <Text style={styles.aboutTitle}>ABOUT</Text>
-          <Text style={styles.small}>
-            Three lists in one: must-packs for the city and month, things for the real weather forecast, and the
-            essentials everyone forgets.{' '}
-            {aboutOpen ? (
-              <Text>
-                The must-packs are written by AI once per city and month, then shared by everyone, so most come back in
-                a second. The weather list follows the forecast for your dates. Your ticks stay on this device.{' '}
+          {summary ? (
+            <>
+              <Text style={styles.aboutTitle}>ABOUT {city.toUpperCase()}</Text>
+              <Text style={styles.small}>
+                {aboutOpen ? summary.text : shortSummary.short}{' '}
+                {shortSummary.more ? (
+                  <Text style={styles.readMore} onPress={toggleAbout} accessibilityRole="button">
+                    {aboutOpen ? 'SHOW LESS' : 'READ MORE…'}
+                  </Text>
+                ) : null}
               </Text>
-            ) : null}
-            <Text style={styles.readMore} onPress={() => setAboutOpen((open) => !open)} accessibilityRole="button">
-              {aboutOpen ? 'SHOW LESS' : 'READ MORE…'}
-            </Text>
-          </Text>
+              <Text style={styles.wikiLink} onPress={() => Linking.openURL(summary.url)} accessibilityRole="link">
+                From Wikipedia, CC BY-SA
+              </Text>
+            </>
+          ) : (
+            // No clear Wikipedia summary for this city (or none picked yet): what the packing list is
+            <>
+              <Text style={styles.aboutTitle}>ABOUT</Text>
+              <Text style={styles.small}>
+                Three lists in one: must-packs for the city and month, things for the real weather forecast, and the
+                essentials everyone forgets.{' '}
+                {aboutOpen ? (
+                  <Text>
+                    The must-packs are written by AI once per city and month, then shared by everyone, so most come
+                    back in a second. The weather list follows the forecast for your dates. Your ticks stay on this
+                    device.{' '}
+                  </Text>
+                ) : null}
+                <Text style={styles.readMore} onPress={toggleAbout} accessibilityRole="button">
+                  {aboutOpen ? 'SHOW LESS' : 'READ MORE…'}
+                </Text>
+              </Text>
+            </>
+          )}
         </View>
       </View>
       <Credit credit={PACKING_PHOTO.credit} style={styles.credit} />
@@ -228,6 +278,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     ...shadow,
   },
+  wikiLink: { color: 'rgba(255,255,255,0.8)', fontSize: 12, textDecorationLine: 'underline', ...shadow },
   readMore: { color: '#fff', fontWeight: '800', letterSpacing: 1 },
   credit: { position: 'absolute', right: 10, bottom: 6 },
 });
