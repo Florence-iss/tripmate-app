@@ -16,11 +16,16 @@ function whereText(s: CitySuggestion): string {
 /**
  * The City box, with matching cities listed underneath while typing. Picking one fills in the city and country,
  * so names are spelt the way the planner and weather services expect.
+ * `onPhoto` draws it as a see-through search box (no label) for the top of a page, with the list floating over
+ * what is below it.
  */
 export function CityField(props: {
   city: string;
   onChangeCity: (city: string) => void;
   onPick: (pick: CitySuggestion) => void;
+  onPhoto?: boolean;
+  /** Enter was pressed (the search box picks the first suggestion then). */
+  onSubmit?: (first: CitySuggestion | null) => void;
 }) {
   const [suggestions, setSuggestions] = useState<CitySuggestion[]>([]);
   const [typing, setTyping] = useState(false); // only suggest after the user types, not for the starting value
@@ -55,12 +60,21 @@ export function CityField(props: {
     suggestions.length === 1 && suggestions[0].city.toLowerCase() === props.city.trim().toLowerCase();
   const showList = typing && props.city.trim().length >= 2 && suggestions.length > 0 && !onlyRepeats;
 
+  const onPhoto = props.onPhoto === true;
   return (
-    <View style={styles.field}>
-      <Text style={styles.label}>City</Text>
+    <View style={onPhoto ? styles.searchField : styles.field}>
+      {onPhoto ? <Text style={styles.searchIcon}>⌕</Text> : <Text style={styles.label}>City</Text>}
       <TextInput
-        style={styles.input}
+        style={onPhoto ? styles.searchInput : styles.input}
         value={props.city}
+        onSubmitEditing={() => {
+          if (!props.onSubmit) return;
+          const first = suggestions[0] ?? null;
+          setTyping(false);
+          setSuggestions([]);
+          props.onSubmit(first);
+        }}
+        returnKeyType={onPhoto ? 'search' : 'default'}
         onChangeText={(text) => {
           setTyping(true);
           props.onChangeCity(text);
@@ -69,15 +83,15 @@ export function CityField(props: {
         onBlur={() => {
           blurTimer.current = setTimeout(() => setTyping(false), 200);
         }}
-        placeholder="e.g. Kyoto"
-        placeholderTextColor="#AAA"
+        placeholder={onPhoto ? 'Search a city, e.g. Kyoto' : 'e.g. Kyoto'}
+        placeholderTextColor={onPhoto ? 'rgba(255,255,255,0.75)' : '#AAA'}
         autoCorrect={false}
         autoComplete="off"
         textContentType="addressCity"
-        accessibilityLabel="City"
+        accessibilityLabel={onPhoto ? 'Search a city' : 'City'}
       />
       {showList ? (
-        <View style={styles.list} accessibilityRole="list">
+        <View style={[styles.list, onPhoto && styles.listOnPhoto]} accessibilityRole="list">
           {suggestions.map((s, i) => (
             <Pressable
               key={`${s.city}|${s.country}|${s.region ?? ''}`}
@@ -117,6 +131,31 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginTop: 4,
     overflow: 'hidden',
+  },
+  // The search box on a photo: rounded, see-through, white text
+  searchField: { position: 'relative', zIndex: 10, justifyContent: 'center' },
+  searchIcon: { position: 'absolute', left: 16, color: '#fff', fontSize: 22, zIndex: 1 },
+  searchInput: {
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 999,
+    paddingLeft: 44,
+    paddingRight: 18,
+    paddingVertical: 11,
+    fontSize: 16,
+    color: '#fff',
+  },
+  listOnPhoto: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    marginTop: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
   },
   item: { paddingHorizontal: 12, paddingVertical: 10 },
   divider: { borderTopWidth: 1, borderTopColor: '#EEF0F2' },

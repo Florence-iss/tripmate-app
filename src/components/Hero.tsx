@@ -185,7 +185,7 @@ function PlaceCard(props: { place: FamousPlace; wide: boolean; onPick: () => voi
 }
 
 /** The photographer and licence, which the photos' free licences ask us to show. Opens the photo's page. */
-function Credit(props: { credit: PhotoCredit; style: StyleProp<TextStyle> }) {
+export function Credit(props: { credit: PhotoCredit; style: StyleProp<TextStyle> }) {
   return (
     <Text
       style={[styles.credit, props.style]}

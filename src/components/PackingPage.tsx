@@ -7,6 +7,16 @@ import { colors } from '../theme';
 import { Appear } from './Look';
 import type { PackingItem, PackingList, PackingRequest } from '../types';
 
+/** Simple travel tips shown at the bottom of the page (the photo's "Packing tips" button jumps here). */
+const PACKING_TIPS = [
+  { icon: '🌀', text: 'Roll clothes instead of folding them: they take less space and crease less.' },
+  { icon: '🔋', text: 'Power banks and spare batteries go in your hand luggage, never in checked bags (flight rules).' },
+  { icon: '🧴', text: 'Liquids in hand luggage: at most airports, bottles of 100 ml or less, in one clear bag.' },
+  { icon: '📸', text: 'Keep a photo of your passport and bookings on your phone, and a copy somewhere else.' },
+  { icon: '🧥', text: 'Bring one warm layer even to hot places: planes, buses and malls can be cold.' },
+  { icon: '🛍️', text: 'Leave a little space in your bag for souvenirs.' },
+];
+
 type Ticks = { ticked: string[]; own: string[] };
 
 /** Ticks and the user's own items are kept on this device (the browser's storage), one set per trip. */
@@ -26,6 +36,9 @@ export function PackingPage(props: {
   /** Make the list straight away (e.g. opened from a planned trip). */
   startNow: boolean;
   onLogin: () => void;
+  /** Where the form and the tips card are, inside this page (so the photo's buttons can scroll to them). */
+  onFormY?: (y: number) => void;
+  onTipsY?: (y: number) => void;
   children: ReactNode;
 }) {
   const [list, setList] = useState<PackingList | null>(null);
@@ -99,7 +112,7 @@ export function PackingPage(props: {
 
   return (
     <View>
-      <Text style={styles.intro}>
+      <Text style={styles.intro} onLayout={(e) => props.onFormY?.(e.nativeEvent.layout.y)}>
         Pick where and when. You&apos;ll get must-packs for the city, items for the weather, and the essentials.
       </Text>
 
@@ -208,6 +221,20 @@ export function PackingPage(props: {
           <Text style={styles.muted}>Your ticks are saved on this device.</Text>
         </View>
       ) : null}
+
+      <View onLayout={(e) => props.onTipsY?.(e.nativeEvent.layout.y)}>
+        <Appear order={6}>
+          <View style={styles.tipsCard}>
+            <Text style={styles.tipsTitle}>💡 Packing tips</Text>
+            {PACKING_TIPS.map((tip) => (
+              <View key={tip.text} style={styles.tipRow}>
+                <Text style={styles.tipIcon}>{tip.icon}</Text>
+                <Text style={styles.tipText}>{tip.text}</Text>
+              </View>
+            ))}
+          </View>
+        </Appear>
+      </View>
     </View>
   );
 }
@@ -268,6 +295,19 @@ function Check(props: { name: string; reason?: string; checked: boolean; onToggl
 }
 
 const styles = StyleSheet.create({
+  tipsCard: {
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    padding: 16,
+    marginTop: 28,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#F2E4D9',
+  },
+  tipsTitle: { fontSize: 18, fontWeight: '700', color: '#111', marginBottom: 10 },
+  tipRow: { flexDirection: 'row', gap: 10, paddingVertical: 6 },
+  tipIcon: { fontSize: 18, width: 26 },
+  tipText: { flex: 1, fontSize: 15, color: '#333', lineHeight: 21 },
   intro: { color: '#555', fontSize: 14, marginBottom: 12 },
   button: {
     backgroundColor: colors.button,

@@ -21,6 +21,7 @@ import { createPlan, saveTrip } from './src/api';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
 import { Hero, PageBanner } from './src/components/Hero';
+import { PackingHero } from './src/components/PackingHero';
 import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
 import { TabBar, TopBar } from './src/components/Menu';
@@ -103,6 +104,10 @@ export default function App() {
   const resultsY = useRef(0); // where the plan results start, inside the page content
   const contentY = useRef(0); // where the page content starts (below the home page's photo)
   const plannerY = useRef(0); // where the planner starts, inside the page content
+  // Where the packing page, its form and its tips card are (for the photo's buttons)
+  const packingY = useRef(0);
+  const packingFormY = useRef(0);
+  const packingTipsY = useRef(0);
   const pageRef = useRef(page); // the login callbacks below need the current page
   useEffect(() => {
     pageRef.current = page;
@@ -262,6 +267,17 @@ export default function App() {
     scrollToPlanner();
   }
 
+  function scrollInPacking(y: number) {
+    scrollRef.current?.scrollTo({ y: contentY.current + packingY.current + y - 12, animated: true });
+  }
+
+  /** A city was searched at the top of the packing page: fill in the form and scroll down to it. */
+  function pickPackingCity(pick: { city: string; country: string | null }) {
+    setCity(pick.city);
+    if (pick.country) setCountry(pick.country);
+    scrollInPacking(packingFormY.current);
+  }
+
   /** City, country and dates: shared by the planner and the packing list, so both are about the same trip. */
   const whereAndWhen = (
     <>
@@ -298,7 +314,14 @@ export default function App() {
           {/* The home page opens with a big photo and famous places; other pages with the sunset sky band */}
           {shown === 'plan' ? (
             <Hero header={header(true)} onStart={scrollToPlanner} onPick={pickPlace} />
-          ) : shown === 'trips' || shown === 'packing' || shown === 'money' ? (
+          ) : shown === 'packing' ? (
+            <PackingHero
+              header={header(true)}
+              onPickCity={pickPackingCity}
+              onStart={() => scrollInPacking(packingFormY.current)}
+              onTips={() => scrollInPacking(packingTipsY.current)}
+            />
+          ) : shown === 'trips' || shown === 'money' ? (
             <PageBanner header={header(true)} banner={PAGE_BANNERS[shown]} />
           ) : (
             <SkyBand />
@@ -324,15 +347,19 @@ export default function App() {
           ) : null}
 
           {shown === 'packing' ? (
+            <View onLayout={(e) => { packingY.current = e.nativeEvent.layout.y; }}>
             <PackingPage
               key={packingVisit}
               trip={{ country, city, startDate, endDate }}
               loggedIn={session !== null}
               startNow={packingNow}
               onLogin={() => navigate('login')}
+              onFormY={(y) => { packingFormY.current = y; }}
+              onTipsY={(y) => { packingTipsY.current = y; }}
             >
               {whereAndWhen}
             </PackingPage>
+            </View>
           ) : null}
 
           {shown === 'money' ? (
