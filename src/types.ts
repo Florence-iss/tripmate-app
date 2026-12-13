@@ -102,3 +102,18 @@ export type PackingRequest = { country: string; city: string; startDate: string;
 
 /** The whole trip's rough cost for the group, and per traveller. */
 export type TripCost = { entry: Money; food: Money; transport: Money; total: Money; perPerson: Money };
+
+// Today's exchange rates for the money converter (backend: model/MoneyRates.java)
+export type CurrencyRate = {
+  code: string; // e.g. JPY
+  name: string; // e.g. Japanese Yen
+  countries: string[]; // e.g. ["Japan"]
+  perSgd: number; // how many of this currency 1 SGD buys
+};
+
+export type MoneyRates = {
+  updatedAt: string; // ISO time the provider last updated the rates
+  source: string;
+  sourceUrl: string;
+  currencies: CurrencyRate[];
+};

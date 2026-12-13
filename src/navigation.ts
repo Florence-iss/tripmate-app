@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
  * The website's pages. Each has its own address (e.g. /trips), so links, bookmarks, refresh and the browser's
  * Back button all work. Phone apps just switch pages.
  */
-export type Page = 'plan' | 'login' | 'trips' | 'packing' | 'profile';
+export type Page = 'plan' | 'login' | 'trips' | 'packing' | 'money' | 'profile';
 
 /** Pages that only make sense when logged in; logged-out visitors are sent to the login page first. */
 export const LOGIN_REQUIRED: ReadonlySet<Page> = new Set(['trips', 'profile']);
@@ -14,6 +14,7 @@ const PATHS: Record<Page, string> = {
   login: '/login',
   trips: '/trips',
   packing: '/packing',
+  money: '/money',
   profile: '/profile',
 };
 
@@ -22,6 +23,7 @@ const TITLES: Record<Page, string> = {
   login: 'Log in · TripMate',
   trips: 'My trips · TripMate',
   packing: 'Packing list · TripMate',
+  money: 'Money converter · TripMate',
   profile: 'Profile · TripMate',
 };
 

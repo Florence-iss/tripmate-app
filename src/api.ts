@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import type {
   ApiError,
+  MoneyRates,
   PackingList,
   PackingRequest,
   PlanRequest,
@@ -63,6 +64,23 @@ async function postOpen<T>(path: string, request: unknown): Promise<T> {
     throw new Error(`${body?.error ?? `Server error (${response.status})`}${details}`);
   }
   return (await response.json()) as T;
+}
+
+/** Today's exchange rates for the money converter. Free: the backend reuses its cached daily rates. */
+export async function getRates(): Promise<MoneyRates> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/rates`);
+  } catch {
+    throw new Error(
+      `Can't reach the TripMate server. If it has been idle it may be waking up (up to a minute); please try again.`,
+    );
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as ApiError | null;
+    throw new Error(body?.error ?? 'Exchange rates aren’t available right now. Please try again in a few minutes.');
+  }
+  return (await response.json()) as MoneyRates;
 }
 
 export type CitySuggestion = { city: string; country: string; region: string | null };

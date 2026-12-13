@@ -23,6 +23,7 @@ import { CityField } from './src/components/CityField';
 import { LoginPage } from './src/components/LoginPage';
 import { TopBar } from './src/components/Menu';
 import { PlanningStatus } from './src/components/PlanningStatus';
+import { MoneyPage } from './src/components/MoneyPage';
 import { PackingPage } from './src/components/PackingPage';
 import { ProfilePage } from './src/components/ProfilePage';
 import { SavedTrips } from './src/components/SavedTrips';
@@ -92,6 +93,7 @@ export default function App() {
   const [page, setPage] = useState<Page>(startPage);
   const [packingVisit, setPackingVisit] = useState(0); // a new visit to the packing page starts fresh
   const [packingNow, setPackingNow] = useState(false); // opened from a plan: make the list straight away
+  const [moneyVisit, setMoneyVisit] = useState(0); // a new visit to the converter starts with the trip's currency
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const resultsY = useRef(0);
@@ -116,6 +118,7 @@ export default function App() {
       setPackingNow(makePackingList);
       setPackingVisit((n) => n + 1);
     }
+    if (target === 'money') setMoneyVisit((n) => n + 1);
     pushAddress(target);
     setPage(target);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -300,6 +303,10 @@ export default function App() {
             </PackingPage>
           ) : null}
 
+          {shown === 'money' ? (
+            <MoneyPage key={moneyVisit} currency={plan?.localCurrency ?? null} onBack={goBack} />
+          ) : null}
+
           {shown === 'profile' && session ? <ProfilePage session={session} onBack={goBack} /> : null}
 
           {shown === 'plan' ? (
@@ -373,6 +380,11 @@ export default function App() {
                 {plan ? (
                   <Pressable onPress={() => openPacking(plan)} accessibilityRole="link">
                     <Text style={styles.loginNudge}>🎒 Make a packing list for this trip</Text>
+                  </Pressable>
+                ) : null}
+                {plan && plan.localCurrency !== 'SGD' ? (
+                  <Pressable onPress={() => navigate('money')} accessibilityRole="link">
+                    <Text style={styles.loginNudge}>💱 Convert {plan.localCurrency} to S$</Text>
                   </Pressable>
                 ) : null}
                 {plan && <PlanView plan={plan} />}

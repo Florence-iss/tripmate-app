@@ -8,7 +8,7 @@ type Item = { page: Page; label: string; icon: string };
 
 /**
  * The bar at the top of every page: "TripMate" (back to the planner) and a ☰ button that opens the menu.
- * New features (currency, settings) get a line in `items` below as they're built.
+ * New features (settings …) get a line in `items` below as they're built.
  */
 export function TopBar(props: {
   page: Page;
@@ -31,6 +31,7 @@ export function TopBar(props: {
     { page: 'plan', label: 'Plan a trip', icon: '🧭' },
     { page: 'trips', label: 'My trips', icon: '🧳' },
     { page: 'packing', label: 'Packing list', icon: '🎒' },
+    { page: 'money', label: 'Money converter', icon: '💱' },
     loggedIn
       ? { page: 'profile', label: 'Profile', icon: '👤' }
       : { page: 'login', label: 'Log in or create account', icon: '🔑' },
