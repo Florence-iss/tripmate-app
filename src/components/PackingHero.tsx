@@ -55,10 +55,12 @@ export function PackingHero(props: {
       clearTimeout(timer);
     };
   }, [city, country, key]);
-  // A search for another city than the form's (the city was changed below) is old: clear it
-  useEffect(() => {
-    setSearch((old) => (old && !old.toLowerCase().startsWith(city.toLowerCase()) ? '' : old));
-  }, [city]);
+  // When the city is changed in the form below, a search for another city is old: clear it
+  const [formCity, setFormCity] = useState(city);
+  if (formCity !== city) {
+    setFormCity(city);
+    if (search && !search.toLowerCase().startsWith(city.toLowerCase())) setSearch('');
+  }
   const summary = about?.key === key ? about.summary : null;
   const shortSummary = firstSentences(summary?.text ?? '', 2);
   const aboutOpen = openFor === key;

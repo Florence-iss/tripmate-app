@@ -4,10 +4,13 @@ import { Platform } from 'react-native';
  * The website's pages. Each has its own address (e.g. /trips), so links, bookmarks, refresh and the browser's
  * Back button all work. Phone apps just switch pages.
  */
-export type Page = 'plan' | 'login' | 'trips' | 'packing' | 'money' | 'profile' | 'settings';
+export type Page = 'plan' | 'login' | 'trips' | 'packing' | 'money';
+
+/** Parts of the ☰ menu that open and close inside it (they used to be pages). */
+export type MenuSection = 'profile' | 'settings';
 
 /** Pages that only make sense when logged in; logged-out visitors are sent to the login page first. */
-export const LOGIN_REQUIRED: ReadonlySet<Page> = new Set(['trips', 'profile']);
+export const LOGIN_REQUIRED: ReadonlySet<Page> = new Set(['trips']);
 
 const PATHS: Record<Page, string> = {
   plan: '/',
@@ -15,8 +18,6 @@ const PATHS: Record<Page, string> = {
   trips: '/trips',
   packing: '/packing',
   money: '/money',
-  profile: '/profile',
-  settings: '/settings',
 };
 
 const TITLES: Record<Page, string> = {
@@ -25,8 +26,6 @@ const TITLES: Record<Page, string> = {
   trips: 'My trips · TripMate',
   packing: 'Packing list · TripMate',
   money: 'Money converter · TripMate',
-  profile: 'Profile · TripMate',
-  settings: 'Settings · TripMate',
 };
 
 export const onWeb = Platform.OS === 'web' && typeof window !== 'undefined';
@@ -36,6 +35,13 @@ export function pageFromAddress(): Page {
   if (!onWeb) return 'plan';
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   return (Object.keys(PATHS) as Page[]).find((page) => PATHS[page] === path) ?? 'plan';
+}
+
+/** Old /profile and /settings addresses (bookmarks, links) open the menu at that part instead. */
+export function menuSectionFromAddress(): MenuSection | null {
+  if (!onWeb) return null;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  return path === '/profile' ? 'profile' : path === '/settings' ? 'settings' : null;
 }
 
 /** Adds the page to the browser history (so Back returns to where the user was). */

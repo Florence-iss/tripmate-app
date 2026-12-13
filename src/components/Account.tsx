@@ -18,7 +18,7 @@ function noteFromEmailLink(): string | null {
 /**
  * Account messages at the top of the planner: a one-off note (e.g. "email confirmed"), the "choose a new
  * password" form after a reset-password email link, or a "Log in" link when logged out.
- * Everything else about the account (email, Log out, Delete account) is on the Profile page, via the menu.
+ * Everything else about the account (email, Log out, Delete account) is under Profile in the ☰ menu.
  */
 export function AccountNotice(props: { session: Session | null; onLogin: () => void }) {
   const [recovering, setRecovering] = useState(emailLink?.kind === 'recovery');

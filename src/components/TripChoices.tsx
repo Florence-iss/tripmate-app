@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 import type { TransportMode, TravelStyle } from '../types';
 
-/** The planner's choices, shared by the planner and the Settings page so both look and read the same. */
+/** The planner's choices, shared by the planner and Settings (in the ☰ menu) so both look and read the same. */
 export const STYLES: { value: TravelStyle; label: string }[] = [
   { value: 'BUDGET', label: 'Budget' },
   { value: 'MIDRANGE', label: 'Mid-range' },

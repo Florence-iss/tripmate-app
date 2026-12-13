@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { Session } from '@supabase/supabase-js';
 
-import { onWeb, type Page } from '../navigation';
+import { onWeb, type MenuSection, type Page } from '../navigation';
+import type { TripDefaults } from '../settings';
 import { colors } from '../theme';
+import { Appear } from './Look';
+import { ProfileSection } from './ProfileSection';
+import { SettingsSection } from './SettingsSection';
 
 type Item = { page: Page; label: string; icon: string };
 
@@ -14,40 +19,72 @@ const TABS: Item[] = [
   { page: 'money', label: 'Money', icon: '💱' },
 ];
 
+/** Whether the ☰ menu is open, and which of its parts (Profile, Settings) is opened up inside it. */
+export type MenuState = { open: boolean; section: MenuSection | null };
+export const MENU_CLOSED: MenuState = { open: false, section: null };
+
 /**
  * The bar at the top of every page: "TripMate" (back to the planner) and a ☰ button that opens the menu.
- * The menu holds the account (Profile or Log in, Log out) and Settings; the main pages are tabs (`TabBar`).
+ * The menu slides in on the right and holds the account and Settings. Profile and Settings open and close right
+ * inside it (tap again to hide), so you never leave the page you're on. Logging in is its own page (a form).
+ * The main pages are tabs (`TabBar`).
  */
 export function TopBar(props: {
   page: Page;
-  email: string | null; // null = logged out
+  session: Session | null; // null = logged out
+  menu: MenuState;
+  onMenu: (menu: MenuState) => void;
   onNavigate: (page: Page) => void;
   onLogOut: () => void;
+  /** Settings changed: the planner uses the new trip defaults. */
+  onDefaultsChange: (defaults: TripDefaults) => void;
   /** Drawn over the home page's photo: white title, see-through button. */
   onPhoto?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const { open, section } = props.menu;
+  const close = () => props.onMenu(MENU_CLOSED);
 
   // Esc closes the menu on the website
   useEffect(() => {
     if (!open || !onWeb) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onMenu(MENU_CLOSED);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, props]);
 
-  const loggedIn = props.email !== null;
-  const items: Item[] = [
-    loggedIn
-      ? { page: 'profile', label: 'Profile', icon: '👤' }
-      : { page: 'login', label: 'Log in or create account', icon: '🔑' },
-    { page: 'settings', label: 'Settings', icon: '⚙️' },
-  ];
+  const session = props.session;
 
   function go(page: Page) {
-    setOpen(false);
+    close();
     props.onNavigate(page);
   }
+
+  /** Opens a part of the menu, or hides it if it's already open (only one is open at a time). */
+  function toggle(part: MenuSection) {
+    props.onMenu({ open: true, section: section === part ? null : part });
+  }
+
+  /** A menu line that opens a part below it, with an arrow that turns when it's open. */
+  const sectionLine = (part: MenuSection, icon: string, label: string) => {
+    const expanded = section === part;
+    return (
+      <Pressable
+        onPress={() => toggle(part)}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+          styles.item,
+          (pressed || hovered) && styles.itemHover,
+          expanded && styles.itemCurrent,
+        ]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
+      >
+        <Text style={styles.itemIcon}>{icon}</Text>
+        <Text style={[styles.itemText, styles.flex, expanded && styles.itemTextCurrent]}>{label}</Text>
+        <Text style={[styles.arrow, expanded && styles.arrowOpen]}>›</Text>
+      </Pressable>
+    );
+  };
 
   return (
     <View style={styles.bar}>
@@ -55,7 +92,7 @@ export function TopBar(props: {
         <Text style={[styles.brand, props.onPhoto && styles.brandOnPhoto]}>TripMate</Text>
       </Pressable>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={() => props.onMenu({ open: true, section: null })}
         style={({ pressed }) => [styles.menuButton, props.onPhoto && styles.menuButtonOnPhoto, pressed && styles.pressed]}
         accessibilityRole="button"
         accessibilityLabel="Open menu"
@@ -64,63 +101,82 @@ export function TopBar(props: {
         <Text style={[styles.menuIcon, props.onPhoto && styles.onPhotoText]}>☰</Text>
       </Pressable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         {/* Tapping the dimmed area closes the menu */}
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close menu">
+        <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close menu">
           {/* Taps inside the panel stay inside it */}
           <Pressable style={styles.panel} onPress={() => {}} accessibilityRole="menu">
             <View style={styles.panelHeader}>
               <View style={styles.flex}>
                 <Text style={styles.panelTitle}>Menu</Text>
                 <Text style={styles.who} numberOfLines={1}>
-                  {props.email ?? 'Not logged in'}
+                  {session?.user.email ?? 'Not logged in'}
                 </Text>
               </View>
-              <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu" hitSlop={8}>
+              <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close menu" hitSlop={8}>
                 <Text style={styles.close}>✕</Text>
               </Pressable>
             </View>
 
-            {items.map((item) => {
-              const current = item.page === props.page;
-              return (
+            <ScrollView style={styles.flex} contentContainerStyle={styles.list}>
+              {session ? (
+                <>
+                  {sectionLine('profile', '👤', 'Profile')}
+                  {section === 'profile' ? (
+                    <Appear>
+                      <View style={styles.sectionBox}>
+                        <ProfileSection session={session} />
+                      </View>
+                    </Appear>
+                  ) : null}
+                </>
+              ) : (
                 <Pressable
-                  key={item.page}
-                  onPress={() => go(item.page)}
+                  onPress={() => go('login')}
                   style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                     styles.item,
                     (pressed || hovered) && styles.itemHover,
-                    current && styles.itemCurrent, // the page you're on stays peach, even under the mouse
+                    props.page === 'login' && styles.itemCurrent,
                   ]}
                   accessibilityRole="menuitem"
-                  accessibilityState={{ selected: current }}
-                  aria-current={current ? 'page' : undefined}
+                  aria-current={props.page === 'login' ? 'page' : undefined}
                 >
-                  <Text style={styles.itemIcon}>{item.icon}</Text>
-                  <Text style={[styles.itemText, current && styles.itemTextCurrent]}>{item.label}</Text>
+                  <Text style={styles.itemIcon}>🔑</Text>
+                  <Text style={[styles.itemText, props.page === 'login' && styles.itemTextCurrent]}>
+                    Log in or create account
+                  </Text>
                 </Pressable>
-              );
-            })}
+              )}
 
-            {loggedIn ? (
-              <>
-                <View style={styles.divider} />
-                <Pressable
-                  onPress={() => {
-                    setOpen(false);
-                    props.onLogOut();
-                  }}
-                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                    styles.item,
-                    (pressed || hovered) && styles.itemHover,
-                  ]}
-                  accessibilityRole="menuitem"
-                >
-                  <Text style={styles.itemIcon}>↩︎</Text>
-                  <Text style={styles.itemText}>Log out</Text>
-                </Pressable>
-              </>
-            ) : null}
+              {sectionLine('settings', '⚙️', 'Settings')}
+              {section === 'settings' ? (
+                <Appear>
+                  <View style={styles.sectionBox}>
+                    <SettingsSection onChange={props.onDefaultsChange} />
+                  </View>
+                </Appear>
+              ) : null}
+
+              {session ? (
+                <>
+                  <View style={styles.divider} />
+                  <Pressable
+                    onPress={() => {
+                      close();
+                      props.onLogOut();
+                    }}
+                    style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                      styles.item,
+                      (pressed || hovered) && styles.itemHover,
+                    ]}
+                    accessibilityRole="menuitem"
+                  >
+                    <Text style={styles.itemIcon}>↩︎</Text>
+                    <Text style={styles.itemText}>Log out</Text>
+                  </Pressable>
+                </>
+              ) : null}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -184,15 +240,27 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(11, 59, 91, 0.35)', alignItems: 'flex-end' },
   // A panel on the right, full height; never wider than the screen on phones
   panel: {
-    width: 300,
-    maxWidth: '85%',
+    width: 360,
+    maxWidth: '92%',
     height: '100%',
     backgroundColor: '#fff',
     paddingHorizontal: 16,
     paddingTop: 20,
-    paddingBottom: 24,
-    gap: 4,
+    paddingBottom: 12,
   },
+  list: { gap: 4, paddingBottom: 12 },
+  // An opened part (Profile, Settings), tucked under its menu line
+  sectionBox: {
+    backgroundColor: colors.page,
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 2,
+    marginBottom: 6,
+    borderWidth: 1,
+    borderColor: '#F0E6DF',
+  },
+  arrow: { fontSize: 22, color: '#999', transform: [{ rotate: '0deg' }], lineHeight: 22 },
+  arrowOpen: { color: colors.menuSelectedText, transform: [{ rotate: '90deg' }] },
   panelHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12, gap: 12 },
   flex: { flex: 1 },
   panelTitle: { fontSize: 20, fontWeight: '700', color: '#0B3B5B' },

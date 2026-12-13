@@ -24,13 +24,11 @@ import { Hero, PageBanner } from './src/components/Hero';
 import { PackingHero } from './src/components/PackingHero';
 import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
-import { TabBar, TopBar } from './src/components/Menu';
+import { MENU_CLOSED, TabBar, TopBar, type MenuState } from './src/components/Menu';
 import { PlanningStatus } from './src/components/PlanningStatus';
 import { MoneyPage } from './src/components/MoneyPage';
 import { PackingPage } from './src/components/PackingPage';
-import { ProfilePage } from './src/components/ProfilePage';
 import { SavedTrips } from './src/components/SavedTrips';
-import { SettingsPage } from './src/components/SettingsPage';
 import { StopPhoto } from './src/components/StopPhoto';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './src/components/TripChoices';
 import { PAGE_BANNERS, type FamousPlace } from './src/places';
@@ -38,9 +36,11 @@ import { loadTripDefaults, type TripDefaults } from './src/settings';
 import { WebDateInput } from './src/components/WebDateInput';
 import {
   LOGIN_REQUIRED,
+  menuSectionFromAddress,
   onWeb,
   pageFromAddress,
   pushAddress,
+  replaceAddress,
   setTabTitle,
   stepBack,
   type Page,
@@ -88,6 +88,14 @@ export default function App() {
   const [packingVisit, setPackingVisit] = useState(0); // a new visit to the packing page starts fresh
   const [packingNow, setPackingNow] = useState(false); // opened from a plan: make the list straight away
   const [moneyVisit, setMoneyVisit] = useState(0); // a new visit to the converter starts with the trip's currency
+  // The ☰ menu; old /profile and /settings links open it at that part, over the planner
+  const [menu, setMenu] = useState<MenuState>(() => {
+    const section = menuSectionFromAddress();
+    return section ? { open: true, section } : MENU_CLOSED;
+  });
+  useEffect(() => {
+    if (menuSectionFromAddress()) replaceAddress('plan');
+  }, []);
 
   /** Puts the user's trip defaults (Settings) into the planner. */
   function applyDefaults(defaults: TripDefaults) {
@@ -158,7 +166,7 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       if (newSession) leaveLoginPage();
-      // After logging out (or deleting the account) on My trips / Profile, go to the planner
+      // After logging out (or deleting the account) on My trips, go to the planner
       if (event === 'SIGNED_OUT' && LOGIN_REQUIRED.has(pageRef.current)) {
         stepBack('plan');
         setPage('plan');
@@ -247,9 +255,12 @@ export default function App() {
     <>
       <TopBar
         page={shown === 'loading' ? page : shown}
-        email={session?.user.email ?? null}
+        session={session}
+        menu={menu}
+        onMenu={setMenu}
         onNavigate={navigate}
         onLogOut={() => supabase?.auth.signOut()}
+        onDefaultsChange={applyDefaults}
         onPhoto={onPhoto}
       />
       <TabBar page={shown === 'loading' ? page : shown} onNavigate={navigate} onPhoto={onPhoto} />
@@ -365,10 +376,6 @@ export default function App() {
             </PackingPage>
             </View>
           ) : null}
-
-          {shown === 'settings' ? <SettingsPage onBack={goBack} onChange={applyDefaults} /> : null}
-
-          {shown === 'profile' && session ? <ProfilePage session={session} onBack={goBack} /> : null}
 
           {shown === 'plan' ? (
             <>
