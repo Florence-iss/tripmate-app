@@ -146,19 +146,13 @@ export type PageBannerInfo = { title: string; tagline: string; photo: ImageSourc
 
 const creditOf = (key: string) => FAMOUS_PLACES.find((p) => p.key === key)!.credit;
 
-/** The photo banners of My trips, Packing and Money (wider crops of three of the famous-place photos). */
-export const PAGE_BANNERS: Record<'trips' | 'money', PageBannerInfo> = {
+/** The photo banner of My trips (a wider crop of one of the famous-place photos). */
+export const PAGE_BANNERS: Record<'trips', PageBannerInfo> = {
   trips: {
     title: 'MY TRIPS',
     tagline: 'Every trip you’ve saved, ready when you are',
     photo: require('../assets/places/banner-interlaken.jpg'),
     credit: creditOf('interlaken'),
-  },
-  money: {
-    title: 'MONEY',
-    tagline: 'Today’s rate, both ways, at a glance',
-    photo: require('../assets/places/banner-istanbul.jpg'),
-    credit: creditOf('istanbul'),
   },
 };
 
@@ -169,5 +163,15 @@ export const PACKING_PHOTO: { photo: ImageSourcePropType; credit: PhotoCredit } 
     artist: 'Paxson Woelber',
     license: 'CC BY-SA 4.0',
     url: 'https://commons.wikimedia.org/wiki/File:Camping_above_the_clouds_at_Rinjani.jpg',
+  },
+};
+
+/** The top of the Money page: a spice market with little price tags, Pointe-à-Pitre, Guadeloupe. */
+export const MONEY_PHOTO: { photo: ImageSourcePropType; credit: PhotoCredit } = {
+  photo: require('../assets/places/money-hero.jpg'),
+  credit: {
+    artist: 'KoS',
+    license: 'CC BY-SA 3.0',
+    url: 'https://commons.wikimedia.org/wiki/File:Epice_marche_Pointe_a_Pitre.JPG',
   },
 };

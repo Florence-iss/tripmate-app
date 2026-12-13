@@ -321,13 +321,15 @@ export default function App() {
               onStart={() => scrollInPacking(packingFormY.current)}
               onTips={() => scrollInPacking(packingTipsY.current)}
             />
-          ) : shown === 'trips' || shown === 'money' ? (
-            <PageBanner header={header(true)} banner={PAGE_BANNERS[shown]} />
+          ) : shown === 'money' ? (
+            <MoneyPage key={moneyVisit} currency={plan?.localCurrency ?? null} header={header(true)} />
+          ) : shown === 'trips' ? (
+            <PageBanner header={header(true)} banner={PAGE_BANNERS.trips} />
           ) : (
             <SkyBand />
           )}
           <View style={styles.content} onLayout={(e) => { contentY.current = e.nativeEvent.layout.y; }}>
-          {/* Pages without a photo at the top get the plain title, menu and tabs */}
+          {/* Pages without a photo at the top get the plain title, menu and tabs (Money is all on its photo) */}
           {!['plan', 'trips', 'packing', 'money'].includes(shown) ? header(false) : null}
 
           {shown === 'loading' ? <ActivityIndicator style={styles.pageLoading} /> : null}
@@ -360,10 +362,6 @@ export default function App() {
               {whereAndWhen}
             </PackingPage>
             </View>
-          ) : null}
-
-          {shown === 'money' ? (
-            <MoneyPage key={moneyVisit} currency={plan?.localCurrency ?? null} />
           ) : null}
 
           {shown === 'settings' ? <SettingsPage onBack={goBack} onChange={applyDefaults} /> : null}
