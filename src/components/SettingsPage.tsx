@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { loadTripDefaults, saveTripDefaults, TRIPMATE_DEFAULTS, type TripDefaults } from '../settings';
+import { Appear } from './Look';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './TripChoices';
 
 /**
@@ -40,28 +41,30 @@ export function SettingsPage(props: { onBack: () => void; onChange: (defaults: T
       </Text>
 
       {defaults ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Trip defaults</Text>
-          <Text style={styles.intro}>Every new plan starts with these. You can still change them for each trip.</Text>
+        <Appear>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Trip defaults</Text>
+            <Text style={styles.intro}>Every new plan starts with these. You can still change them for each trip.</Text>
 
-          <TravellersStepper value={defaults.travelers} onChange={(travelers) => update({ ...defaults, travelers })} />
-          <Choice label="Style" options={STYLES} value={defaults.style} onChange={(style) => update({ ...defaults, style })} />
-          <Choice
-            label="Getting around"
-            options={TRANSPORTS}
-            value={defaults.transport}
-            onChange={(transport) => update({ ...defaults, transport })}
-          />
+            <TravellersStepper value={defaults.travelers} onChange={(travelers) => update({ ...defaults, travelers })} />
+            <Choice label="Style" options={STYLES} value={defaults.style} onChange={(style) => update({ ...defaults, style })} />
+            <Choice
+              label="Getting around"
+              options={TRANSPORTS}
+              value={defaults.transport}
+              onChange={(transport) => update({ ...defaults, transport })}
+            />
 
-          <View style={styles.footer}>
-            <Text style={styles.saved}>{saved ? '✓ Saved on this device' : 'Saved on this device only'}</Text>
-            {!isTripMates ? (
-              <Pressable onPress={() => update(TRIPMATE_DEFAULTS)} accessibilityRole="button" hitSlop={8}>
-                <Text style={styles.reset}>Reset</Text>
-              </Pressable>
-            ) : null}
+            <View style={styles.footer}>
+              <Text style={styles.saved}>{saved ? '✓ Saved on this device' : 'Saved on this device only'}</Text>
+              {!isTripMates ? (
+                <Pressable onPress={() => update(TRIPMATE_DEFAULTS)} accessibilityRole="button" hitSlop={8}>
+                  <Text style={styles.reset}>Reset</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
-        </View>
+        </Appear>
       ) : null}
     </View>
   );

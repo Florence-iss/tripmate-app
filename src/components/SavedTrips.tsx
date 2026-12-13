@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { deleteTrip, getTrip, listTrips } from '../api';
 import type { SavedTripSummary, TripPlan } from '../types';
+import { Appear } from './Look';
 
 /** The logged-in user's saved trips: open one, or delete it. */
 export function SavedTrips(props: { onOpen: (plan: TripPlan) => void; onClose?: () => void }) {
@@ -63,20 +64,22 @@ export function SavedTrips(props: { onOpen: (plan: TripPlan) => void; onClose?: 
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {trips === null && !error ? <ActivityIndicator /> : null}
       {trips?.length === 0 ? <Text style={styles.muted}>No saved trips yet. Plan one and tap “Save this trip”.</Text> : null}
-      {trips?.map((trip) => (
-        <View key={trip.id} style={styles.trip}>
-          <Pressable style={styles.tripText} onPress={() => open(trip.id)} accessibilityRole="button">
-            <Text style={styles.tripName}>
-              {trip.city}, {trip.country}
-            </Text>
-            <Text style={styles.muted}>
-              {trip.startDate} → {trip.endDate} · {trip.days} {trip.days === 1 ? 'day' : 'days'}
-            </Text>
-          </Pressable>
-          <Pressable onPress={() => remove(trip.id)} accessibilityLabel={`Delete ${trip.city} trip`}>
-            <Text style={styles.delete}>Delete</Text>
-          </Pressable>
-        </View>
+      {trips?.map((trip, i) => (
+        <Appear key={trip.id} order={i}>
+          <View style={styles.trip}>
+            <Pressable style={styles.tripText} onPress={() => open(trip.id)} accessibilityRole="button">
+              <Text style={styles.tripName}>
+                {trip.city}, {trip.country}
+              </Text>
+              <Text style={styles.muted}>
+                {trip.startDate} → {trip.endDate} · {trip.days} {trip.days === 1 ? 'day' : 'days'}
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => remove(trip.id)} accessibilityLabel={`Delete ${trip.city} trip`}>
+              <Text style={styles.delete}>Delete</Text>
+            </Pressable>
+          </View>
+        </Appear>
       ))}
     </View>
   );

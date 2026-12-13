@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 
 import { createPackingList } from '../api';
 import { colors } from '../theme';
+import { Appear } from './Look';
 import type { PackingItem, PackingList, PackingRequest } from '../types';
 
 type Ticks = { ticked: string[]; own: string[] };
@@ -132,7 +133,8 @@ export function PackingPage(props: {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {list ? (
-        <View style={styles.results}>
+        // A new list gets a new key, so its groups slide in again
+        <View style={styles.results} key={listTrip ? storageKey(listTrip) : 'list'}>
           <Text style={styles.tripLine}>
             {list.city}, {list.country} · {list.month} · {list.days} {list.days === 1 ? 'day' : 'days'}
           </Text>
@@ -152,7 +154,7 @@ export function PackingPage(props: {
             />
           </View>
 
-          <Section title={`✨ Must-pack for ${list.city}`} note={list.mustPackNote}>
+          <Section order={0} title={`✨ Must-pack for ${list.city}`} note={list.mustPackNote}>
             {list.mustPack.length === 0 && !props.loggedIn ? (
               <Pressable onPress={props.onLogin} accessibilityRole="link">
                 <Text style={styles.link}>Log in or create an account</Text>
@@ -162,15 +164,15 @@ export function PackingPage(props: {
             {list.mustPack.length > 0 ? <Text style={styles.aiNote}>Suggested by AI: use your own judgement.</Text> : null}
           </Section>
 
-          <Section title="🌦️ For the weather" note={list.weatherNote}>
+          <Section order={1} title="🌦️ For the weather" note={list.weatherNote}>
             <Items items={list.weather} prefix="weather" ticked={ticks.ticked} onToggle={toggle} />
           </Section>
 
-          <Section title="🧾 Essentials">
+          <Section order={2} title="🧾 Essentials">
             <Items items={list.essentials} prefix="essential" ticked={ticks.ticked} onToggle={toggle} />
           </Section>
 
-          <Section title="✏️ Your own items">
+          <Section order={3} title="✏️ Your own items">
             {ticks.own.map((name) => (
               <View key={name} style={styles.ownRow}>
                 <View style={styles.flex}>
@@ -217,15 +219,17 @@ export function PackingPage(props: {
   );
 }
 
-function Section(props: { title: string; note?: string | null; children: ReactNode }) {
+function Section(props: { title: string; note?: string | null; order: number; children: ReactNode }) {
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle} accessibilityRole="header">
-        {props.title}
-      </Text>
-      {props.note ? <Text style={styles.note}>{props.note}</Text> : null}
-      {props.children}
-    </View>
+    <Appear order={props.order}>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle} accessibilityRole="header">
+          {props.title}
+        </Text>
+        {props.note ? <Text style={styles.note}>{props.note}</Text> : null}
+        {props.children}
+      </View>
+    </Appear>
   );
 }
 

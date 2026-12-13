@@ -1,6 +1,6 @@
 /**
  * TripMate's colours, in one place. Change a value here and every screen follows.
- * More colours move here as the new look is built.
+ * The look: sunset orange buttons, a sunset sky band at the top, white cards on soft cream.
  */
 export const colors = {
   /** Buttons (Plan my trip, Log in, Save …) and selected choices: a deep sunset orange, readable with white text. */
@@ -12,4 +12,11 @@ export const colors = {
   /** The menu line for the page you're on: a soft peach background with dark sunset-orange text. */
   menuSelected: '#FDEDE6',
   menuSelectedText: '#B23A0B',
+  /** The page behind the cards: a soft cream that the sunset sky band fades into. */
+  page: '#FBF6F1',
+  /** The sunset sky band at the top of every page, from the top down. */
+  skyTop: '#FFD4BA',
+  skyMiddle: '#FFE6D6',
+  /** The dotted flight path and plane in the sky band. */
+  flightPath: 'rgba(217, 72, 15, 0.28)',
 };

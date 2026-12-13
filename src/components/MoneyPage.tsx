@@ -5,6 +5,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, Vie
 import { getRates } from '../api';
 import { colors } from '../theme';
 import type { CurrencyRate, MoneyRates } from '../types';
+import { Appear } from './Look';
 
 const LAST_CURRENCY_KEY = 'tripmate.money.currency';
 
@@ -224,48 +225,52 @@ export function MoneyPage(props: {
             })}
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.currencyName}>{current.name}</Text>
-            <View style={styles.amountRow}>
-              <TextInput
-                style={[styles.input, styles.amount]}
-                value={localText}
-                onChangeText={typeLocal}
-                keyboardType="decimal-pad"
-                inputMode="decimal"
-                accessibilityLabel={`Amount in ${current.name}`}
-              />
-              <Text style={styles.unit}>{current.code}</Text>
-            </View>
-            <Text style={styles.equals}>=</Text>
-            <View style={styles.amountRow}>
-              <TextInput
-                style={[styles.input, styles.amount]}
-                value={sgdText}
-                onChangeText={typeSgd}
-                keyboardType="decimal-pad"
-                inputMode="decimal"
-                accessibilityLabel="Amount in Singapore dollars"
-              />
-              <Text style={styles.unit}>S$</Text>
-            </View>
-            <Text style={styles.rateLine}>
-              S$1 = {format(current.perSgd, current.perSgd >= 50 ? 2 : 4)} {current.code} · 1 {current.code} = S$
-              {format(1 / current.perSgd, 1 / current.perSgd < 0.01 ? 6 : 4)}
-            </Text>
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Quick prices</Text>
-            {cheatSheet.map((local) => (
-              <View key={local} style={styles.cheatRow}>
-                <Text style={styles.cheatLocal}>
-                  {format(local, localDecimals(current))} {current.code}
-                </Text>
-                <Text style={styles.cheatSgd}>S${sgd(local / current.perSgd)}</Text>
+          <Appear>
+            <View style={styles.card}>
+              <Text style={styles.currencyName}>{current.name}</Text>
+              <View style={styles.amountRow}>
+                <TextInput
+                  style={[styles.input, styles.amount]}
+                  value={localText}
+                  onChangeText={typeLocal}
+                  keyboardType="decimal-pad"
+                  inputMode="decimal"
+                  accessibilityLabel={`Amount in ${current.name}`}
+                />
+                <Text style={styles.unit}>{current.code}</Text>
               </View>
-            ))}
-          </View>
+              <Text style={styles.equals}>=</Text>
+              <View style={styles.amountRow}>
+                <TextInput
+                  style={[styles.input, styles.amount]}
+                  value={sgdText}
+                  onChangeText={typeSgd}
+                  keyboardType="decimal-pad"
+                  inputMode="decimal"
+                  accessibilityLabel="Amount in Singapore dollars"
+                />
+                <Text style={styles.unit}>S$</Text>
+              </View>
+              <Text style={styles.rateLine}>
+                S$1 = {format(current.perSgd, current.perSgd >= 50 ? 2 : 4)} {current.code} · 1 {current.code} = S$
+                {format(1 / current.perSgd, 1 / current.perSgd < 0.01 ? 6 : 4)}
+              </Text>
+            </View>
+          </Appear>
+
+          <Appear order={1}>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Quick prices</Text>
+              {cheatSheet.map((local) => (
+                <View key={local} style={styles.cheatRow}>
+                  <Text style={styles.cheatLocal}>
+                    {format(local, localDecimals(current))} {current.code}
+                  </Text>
+                  <Text style={styles.cheatSgd}>S${sgd(local / current.perSgd)}</Text>
+                </View>
+              ))}
+            </View>
+          </Appear>
 
           <Text style={styles.footnote}>
             Rates from {updated}, updated daily. Money changers and cards usually give a little less.{' '}

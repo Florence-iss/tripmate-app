@@ -20,6 +20,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createPlan, saveTrip } from './src/api';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
+import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
 import { TabBar, TopBar } from './src/components/Menu';
 import { PlanningStatus } from './src/components/PlanningStatus';
@@ -264,7 +265,9 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
         <StatusBar style="dark" />
-        <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <SkyBand />
+          <View style={styles.content}>
           <TopBar
             page={shown === 'loading' ? page : shown}
             email={session?.user.email ?? null}
@@ -335,6 +338,7 @@ export default function App() {
               <Pressable
                 style={({ pressed }) => [styles.button, (pressed || loading) && styles.buttonPressed]}
                 onPress={onPlanTrip}
+                accessibilityRole="button"
                 disabled={loading}
               >
                 {loading ? (
@@ -372,10 +376,14 @@ export default function App() {
                     <Text style={styles.loginNudge}>💱 Convert {plan.localCurrency} to S$</Text>
                   </Pressable>
                 ) : null}
-                {plan && <PlanView plan={plan} />}
+                {plan && (
+                  // A new plan gets a new key, so its cards slide in again
+                  <PlanView key={`${plan.city}|${plan.startDate}|${plan.endDate}|${plan.tripCost?.total.local}`} plan={plan} />
+                )}
               </View>
             </>
           ) : null}
+          </View>
         </ScrollView>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -500,74 +508,78 @@ function PlanView({ plan }: { plan: TripPlan }) {
       ) : null}
 
       {cost ? (
-        <View style={styles.costCard}>
-          <Text style={styles.costLabel}>Trip total, roughly</Text>
-          <Text style={styles.costTotal}>
-            {cost.total.local.toLocaleString()} {plan.localCurrency}
-            {cost.total.sgd !== null ? <Text style={styles.costSgd}>  ≈ S${cost.total.sgd.toFixed(2)}</Text> : null}
-          </Text>
-          <Text style={styles.costLine}>
-            {plan.travelers > 1
-              ? `For ${plan.travelers} travellers · about ${sgdOrLocal(cost.perPerson)} each`
-              : `For 1 traveller · ${plan.days.length} ${plan.days.length === 1 ? 'day' : 'days'}`}
-          </Text>
-          <Text style={styles.costLine}>
-            Entry {money(cost.entry)} · Food {money(cost.food)} · Transport {money(cost.transport)}
-          </Text>
-          <Text style={styles.costNote}>Not included: flights, hotel and shopping.</Text>
-        </View>
+        <Appear>
+          <View style={styles.costCard}>
+            <Text style={styles.costLabel}>Trip total, roughly</Text>
+            <Text style={styles.costTotal}>
+              {cost.total.local.toLocaleString()} {plan.localCurrency}
+              {cost.total.sgd !== null ? <Text style={styles.costSgd}>  ≈ S${cost.total.sgd.toFixed(2)}</Text> : null}
+            </Text>
+            <Text style={styles.costLine}>
+              {plan.travelers > 1
+                ? `For ${plan.travelers} travellers · about ${sgdOrLocal(cost.perPerson)} each`
+                : `For 1 traveller · ${plan.days.length} ${plan.days.length === 1 ? 'day' : 'days'}`}
+            </Text>
+            <Text style={styles.costLine}>
+              Entry {money(cost.entry)} · Food {money(cost.food)} · Transport {money(cost.transport)}
+            </Text>
+            <Text style={styles.costNote}>Not included: flights, hotel and shopping.</Text>
+          </View>
+        </Appear>
       ) : null}
 
-      {plan.days.map((day) => (
-        <View key={day.dayNumber} style={styles.card}>
-          <Text style={styles.cardTitle}>
-            Day {day.dayNumber} · {day.date}
-          </Text>
-          <Text style={styles.muted}>
-            {day.weather.summary}, {day.weather.minTempC}–{day.weather.maxTempC}°C
-          </Text>
+      {plan.days.map((day, i) => (
+        <Appear key={day.dayNumber} order={i + 1}>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>
+              Day {day.dayNumber} · {day.date}
+            </Text>
+            <Text style={styles.muted}>
+              {day.weather.summary}, {day.weather.minTempC}–{day.weather.maxTempC}°C
+            </Text>
 
-          {day.stops.map((stop) => (
-            <View key={stop.order} style={styles.stop}>
-              <Text style={styles.stopName}>
-                {stop.arriveAt.slice(0, 5)} · {stop.name}
-              </Text>
-              {stop.photoPlaceId ? <StopPhoto key={stop.photoPlaceId} placeId={stop.photoPlaceId} name={stop.name} /> : null}
-              <Text style={styles.muted}>
-                {/^(open|closed)\b/i.test(stop.openingHours) ? stop.openingHours : `Open ${stop.openingHours}`} · Entry{' '}
-                {stop.entryFee.local === 0 ? 'free' : money(stop.entryFee)}
-              </Text>
-              {stop.limits.map((limit) => (
-                <Text key={limit} style={styles.limit}>
-                  ⚠︎ {limit}
+            {day.stops.map((stop) => (
+              <View key={stop.order} style={styles.stop}>
+                <Text style={styles.stopName}>
+                  {stop.arriveAt.slice(0, 5)} · {stop.name}
                 </Text>
-              ))}
-              {stop.latitude !== null ? (
-                <Pressable
-                  onPress={() =>
-                    Linking.openURL(
-                      `https://www.youtube.com/results?search_query=${encodeURIComponent(`${stop.name} ${plan.city}`)}`,
-                    )
-                  }
-                  accessibilityRole="link"
-                >
-                  <Text style={styles.link}>▶ Watch on YouTube</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ))}
+                {stop.photoPlaceId ? <StopPhoto key={stop.photoPlaceId} placeId={stop.photoPlaceId} name={stop.name} /> : null}
+                <Text style={styles.muted}>
+                  {/^(open|closed)\b/i.test(stop.openingHours) ? stop.openingHours : `Open ${stop.openingHours}`} · Entry{' '}
+                  {stop.entryFee.local === 0 ? 'free' : money(stop.entryFee)}
+                </Text>
+                {stop.limits.map((limit) => (
+                  <Text key={limit} style={styles.limit}>
+                    ⚠︎ {limit}
+                  </Text>
+                ))}
+                {stop.latitude !== null ? (
+                  <Pressable
+                    onPress={() =>
+                      Linking.openURL(
+                        `https://www.youtube.com/results?search_query=${encodeURIComponent(`${stop.name} ${plan.city}`)}`,
+                      )
+                    }
+                    accessibilityRole="link"
+                  >
+                    <Text style={styles.link}>▶ Watch on YouTube</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
 
-          <Text style={styles.total}>
-            Day budget{plan.travelers > 1 ? ` for ${plan.travelers}` : ''}: {money(day.budget.total)}
-          </Text>
-          <Text style={styles.muted}>
-            Entry {money(day.budget.entry)} · Food {money(day.budget.food)} · Transport{' '}
-            {money(day.budget.transport)}
-          </Text>
-          {day.budget.transportNote ? (
-            <Text style={styles.muted}>Getting around: {day.budget.transportNote}</Text>
-          ) : null}
-        </View>
+            <Text style={styles.total}>
+              Day budget{plan.travelers > 1 ? ` for ${plan.travelers}` : ''}: {money(day.budget.total)}
+            </Text>
+            <Text style={styles.muted}>
+              Entry {money(day.budget.entry)} · Food {money(day.budget.food)} · Transport{' '}
+              {money(day.budget.transport)}
+            </Text>
+            {day.budget.transportNote ? (
+              <Text style={styles.muted}>Getting around: {day.budget.transportNote}</Text>
+            ) : null}
+          </View>
+        </Appear>
       ))}
 
       {cost ? (
@@ -578,21 +590,25 @@ function PlanView({ plan }: { plan: TripPlan }) {
         </Text>
       ) : null}
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Things to bring</Text>
-        {plan.thingsToBring.map((item) => (
-          <Text key={item}>• {item}</Text>
-        ))}
-      </View>
+      <Appear order={plan.days.length + 1}>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Things to bring</Text>
+          {plan.thingsToBring.map((item) => (
+            <Text key={item}>• {item}</Text>
+          ))}
+        </View>
+      </Appear>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Must-try food</Text>
-        {plan.mustTryFood.map((food) => (
-          <Text key={food.name}>
-            • <Text style={styles.bold}>{food.name}</Text> — {food.description}
-          </Text>
-        ))}
-      </View>
+      <Appear order={plan.days.length + 2}>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Must-try food</Text>
+          {plan.mustTryFood.map((food) => (
+            <Text key={food.name}>
+              • <Text style={styles.bold}>{food.name}</Text> — {food.description}
+            </Text>
+          ))}
+        </View>
+      </Appear>
 
       {plan.transport === 'SELF_DRIVE' && plan.carRental.length > 0 ? (
         <View style={styles.card}>
@@ -609,7 +625,8 @@ function PlanView({ plan }: { plan: TripPlan }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F6F7F9' },
+  screen: { flex: 1, backgroundColor: colors.page },
+  scroll: { flexGrow: 1 },
   // maxWidth keeps the page phone-shaped on wide computer screens (web); phones are narrower, so no change there
   content: { padding: 16, paddingBottom: 48, width: '100%', maxWidth: 640, alignSelf: 'center' },
   subtitle: { fontSize: 20, fontWeight: '600', color: '#0B3B5B', marginBottom: 12 },
