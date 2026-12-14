@@ -31,7 +31,7 @@ const TITLES: Record<Page, string> = {
   login: 'Log in · TripMate',
   trips: 'My trips · TripMate',
   packing: 'Packing list · TripMate',
-  money: 'Money converter · TripMate',
+  money: 'Exchange · TripMate',
   admin: 'Admin · TripMate',
   adminUsers: 'Users · Admin · TripMate',
   adminReport: 'Report · Admin · TripMate',

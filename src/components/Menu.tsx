@@ -9,22 +9,22 @@ import { Appear } from './Look';
 import { ProfileSection } from './ProfileSection';
 import { SettingsSection } from './SettingsSection';
 
-type Item = { page: Page; label: string; icon: string };
+type Item = { page: Page; label: string };
 
 /** The main pages, as tabs under the top bar. */
 const TABS: Item[] = [
-  { page: 'plan', label: 'Plan', icon: '🧭' },
-  { page: 'trips', label: 'My trips', icon: '🧳' },
-  { page: 'packing', label: 'Packing', icon: '🎒' },
-  { page: 'money', label: 'Money', icon: '💱' },
+  { page: 'plan', label: 'Plan' },
+  { page: 'trips', label: 'My trips' },
+  { page: 'packing', label: 'Packing' },
+  { page: 'money', label: 'Exchange' },
 ];
 
 /** The admin pages' own tabs, with a way back to the traveller's app. */
 export const ADMIN_TABS: Item[] = [
-  { page: 'admin', label: 'Overview', icon: '📊' },
-  { page: 'adminUsers', label: 'Users', icon: '👥' },
-  { page: 'adminReport', label: 'Report', icon: '📈' },
-  { page: 'plan', label: 'Back to app', icon: '🏠' },
+  { page: 'admin', label: 'Overview' },
+  { page: 'adminUsers', label: 'Users' },
+  { page: 'adminReport', label: 'Report' },
+  { page: 'plan', label: 'Back to app' },
 ];
 
 /** Whether the ☰ menu is open, and which of its parts (Profile, Settings) is opened up inside it. */
@@ -217,7 +217,7 @@ export function TopBar(props: {
 }
 
 /**
- * Plan · My trips · Packing · Money (or the admin pages' tabs): always on screen, the page you're on is underlined
+ * Plan · My trips · Packing · Exchange (or the admin pages' tabs): always on screen, the page you're on is underlined
  * in orange.
  */
 export function TabBar(props: { page: Page; onNavigate: (page: Page) => void; onPhoto?: boolean; tabs?: Item[] }) {
@@ -238,7 +238,6 @@ export function TabBar(props: { page: Page; onNavigate: (page: Page) => void; on
             accessibilityState={{ selected: current }}
             aria-selected={current}
           >
-            <Text style={styles.tabIcon}>{tab.icon}</Text>
             <Text
               style={[styles.tabText, props.onPhoto && styles.onPhotoText, current && styles.tabTextCurrent]}
               numberOfLines={1}
@@ -321,15 +320,14 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 12,
     borderRadius: 10,
     borderBottomWidth: 3,
     borderBottomColor: 'transparent',
   },
   tabHover: { backgroundColor: colors.menuHover },
   tabCurrent: { backgroundColor: colors.menuSelected, borderBottomColor: colors.button },
-  tabIcon: { fontSize: 18 },
-  tabText: { fontSize: 13, color: '#444', marginTop: 2 },
+  tabText: { fontSize: 15, color: '#444' },
   tabTextCurrent: { color: colors.menuSelectedText, fontWeight: '700' },
   // Over the home page's photo
   brandOnPhoto: { color: '#fff', textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: 8 },
