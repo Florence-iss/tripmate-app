@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Fredoka_600SemiBold, Fredoka_700Bold, useFonts } from '@expo-google-fonts/fredoka';
 
 import { colors } from '../theme';
 import type { TripPlan } from '../types';
+import { dishPhotos, type CityPhoto } from '../wikipedia';
+import { Credit } from './Hero';
 import { Appear } from './Look';
 
 const MONTHS_LONG = [
@@ -41,10 +43,13 @@ function bringIcon(item: string) {
   return icons.find(([pattern]) => startsWord(pattern).test(s))?.[1] ?? '✔️';
 }
 
-/** A picture for a dish, from its name and description; a plate if nothing fits. */
+/**
+ * A picture for a dish: from its name first, then its description; a plate if nothing fits. Kinds of dish (salad,
+ * soup…) come before drinks, so "tea leaf salad" is a salad, not bubble tea.
+ */
 function foodIcon(name: string, description: string) {
-  const s = `${name} ${description}`.toLowerCase();
   const icons: [RegExp, string][] = [
+    [/salad|som tam|thoke|kerabu|rojak|gado-gado/, '🥗'],
     [/laksa|noodle|ramen|udon|soba|pho|mee|mie|pad thai|khao soi|spaghetti|pasta/, '🍜'],
     [/curry|rendang|masala/, '🍛'],
     [/satay|sate|skewer|yakitori|kebab/, '🍢'],
@@ -62,11 +67,12 @@ function foodIcon(name: string, description: string) {
     [/pork|beef|steak|bbq|barbecue|grill|meat/, '🥩'],
     [/taco|burrito/, '🌮'],
     [/pizza/, '🍕'],
-    [/salad|som tam|papaya/, '🥗'],
+    [/papaya/, '🥗'],
     [/fruit|durian|mango/, '🥭'],
     [/cheese|fondue/, '🧀'],
   ];
-  return icons.find(([pattern]) => startsWord(pattern).test(s))?.[1] ?? '🍽️';
+  const match = (text: string) => icons.find(([pattern]) => startsWord(pattern).test(text.toLowerCase()))?.[1];
+  return match(name) ?? match(description) ?? '🍽️';
 }
 
 /** A colourful header for a plan section: a warm gradient with a big title and a short line under it. */
@@ -155,6 +161,19 @@ export function MustTryFood(props: { plan: TripPlan }) {
   const { plan } = props;
   const [fontsLoaded] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold });
   const display = fontsLoaded ? styles.display : null;
+  // Real photos of the dishes from Wikipedia where it has a clear match; the others keep their icon
+  const [photos, setPhotos] = useState<{ key: string; found: Map<string, CityPhoto> } | null>(null);
+  const namesKey = plan.mustTryFood.map((f) => f.name).join('|');
+  useEffect(() => {
+    let current = true;
+    dishPhotos(namesKey.split('|')).then((found) => {
+      if (current) setPhotos({ key: namesKey, found });
+    });
+    return () => {
+      current = false;
+    };
+  }, [namesKey]);
+  const photoOf = (name: string) => (photos?.key === namesKey ? photos.found.get(name) : undefined);
   if (plan.mustTryFood.length === 0) return null;
 
   return (
@@ -167,34 +186,47 @@ export function MustTryFood(props: { plan: TripPlan }) {
         colors={['#F7A23B', '#D9480F']}
       />
       <View style={[styles.body, styles.foods]}>
-        {plan.mustTryFood.map((food, i) => (
-          <Appear key={food.name} order={i}>
-            <View style={styles.food}>
-              <View style={styles.foodIcon}>
-                <Text style={styles.foodIconText}>{foodIcon(food.name, food.description)}</Text>
+        {plan.mustTryFood.map((food, i) => {
+          const photo = photoOf(food.name);
+          return (
+            <Appear key={food.name} order={i}>
+              <View style={styles.food}>
+                {photo ? (
+                  <Image
+                    source={{ uri: photo.uri }}
+                    style={styles.foodPhoto}
+                    resizeMode="cover"
+                    accessibilityLabel={`Photo of ${food.name}`}
+                  />
+                ) : (
+                  <View style={styles.foodIcon}>
+                    <Text style={styles.foodIconText}>{foodIcon(food.name, food.description)}</Text>
+                  </View>
+                )}
+                <View style={styles.flex}>
+                  <Text style={[styles.foodName, display && styles.displaySemi]}>{food.name}</Text>
+                  <Text style={styles.foodText}>{food.description}</Text>
+                  <Pressable
+                    onPress={() =>
+                      Linking.openURL(
+                        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${food.name} ${plan.city}`)}`,
+                      )
+                    }
+                    accessibilityRole="link"
+                    accessibilityLabel={`Find ${food.name} in ${plan.city} on Google Maps`}
+                    style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                      styles.pill,
+                      (pressed || hovered) && styles.pillHover,
+                    ]}
+                  >
+                    <Text style={styles.pillText}>📍 Find it nearby</Text>
+                  </Pressable>
+                  {photo && <Credit credit={photo.credit} style={styles.foodCredit} />}
+                </View>
               </View>
-              <View style={styles.flex}>
-                <Text style={[styles.foodName, display && styles.displaySemi]}>{food.name}</Text>
-                <Text style={styles.foodText}>{food.description}</Text>
-                <Pressable
-                  onPress={() =>
-                    Linking.openURL(
-                      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${food.name} ${plan.city}`)}`,
-                    )
-                  }
-                  accessibilityRole="link"
-                  accessibilityLabel={`Find ${food.name} in ${plan.city} on Google Maps`}
-                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                    styles.pill,
-                    (pressed || hovered) && styles.pillHover,
-                  ]}
-                >
-                  <Text style={styles.pillText}>📍 Find it nearby</Text>
-                </Pressable>
-              </View>
-            </View>
-          </Appear>
-        ))}
+            </Appear>
+          );
+        })}
       </View>
     </View>
   );
@@ -263,14 +295,17 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   foodIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 72,
+    height: 72,
+    borderRadius: 14,
     backgroundColor: '#FFE3D1',
     alignItems: 'center',
     justifyContent: 'center',
   },
   foodIconText: { fontSize: 28 },
+  foodPhoto: { width: 72, height: 72, borderRadius: 14, backgroundColor: '#FFE3D1' },
+  // Plain grey text: no shadow (the photo banners' credits have one)
+  foodCredit: { color: '#8A8A8A', fontSize: 11, marginTop: 6, textShadowColor: 'rgba(0,0,0,0)', textShadowRadius: 1 },
   foodName: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
   foodText: { fontSize: 14, color: '#555', lineHeight: 20, marginTop: 2 },
   pill: {

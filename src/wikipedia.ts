@@ -58,8 +58,46 @@ async function lookUp(title: string, country: string): Promise<CitySummary | nul
     title: page.title,
     text,
     url: page.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${title}`,
-    photo: await commonsPhoto(page.originalimage?.source),
+    photo: await pagePhoto(page.title, page.originalimage?.source),
   };
+}
+
+/** A Commons file name from a Wikipedia image address ("…/thumb/…/1280px-Name.jpg?utm_…" -> "Name.jpg"). */
+function fileName(source: string | undefined) {
+  if (!source) return '';
+  return decodeURIComponent(source.split('?')[0].split('/').pop() ?? '').replace(/^\d+px-/, '');
+}
+
+/** Maps, flags, seals and logos sit near the top of city pages too, but aren't views of the city. */
+const NOT_A_VIEW = /map|flag|seal|logo|coat_of_arms|emblem|locator/i;
+
+/**
+ * The page's main photo, or, when that one can't be used (too small, like Yangon's, or not free), the first good
+ * photo of the next few near the top of the article (usually the city's photo montage).
+ */
+async function pagePhoto(title: string, main: string | undefined): Promise<CityPhoto | null> {
+  const mainName = fileName(main);
+  const first = await commonsPhoto(mainName);
+  if (first) return first;
+  try {
+    const url = `https://en.wikipedia.org/api/rest_v1/page/media-list/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const list = (await response.json()) as { items?: { type?: string; title?: string }[] };
+    const names = (list.items ?? [])
+      .slice(0, 6)
+      .filter((item) => item.type === 'image' && item.title)
+      .map((item) => (item.title ?? '').replace(/^File:/, ''))
+      .filter((name) => name !== mainName && !NOT_A_VIEW.test(name))
+      .slice(0, 3);
+    for (const name of names) {
+      const photo = await commonsPhoto(name);
+      if (photo) return photo;
+    }
+  } catch {
+    // offline or blocked: keep the page's usual photo
+  }
+  return null;
 }
 
 /** Drops HTML tags and extra spaces from Commons' credit fields. */
@@ -72,9 +110,7 @@ function plain(html: string | undefined) {
  * that are wide enough for the top of the page: maps and logos (SVG/PNG), photos that aren't on Commons (not free to
  * reuse), tall photos and small ones are skipped, and the page keeps its usual photo.
  */
-async function commonsPhoto(source: string | undefined): Promise<CityPhoto | null> {
-  if (!source) return null;
-  const name = decodeURIComponent(source.split('?')[0].split('/').pop() ?? '').replace(/^\d+px-/, '');
+async function commonsPhoto(name: string): Promise<CityPhoto | null> {
   if (!/\.jpe?g$/i.test(name)) return null;
   try {
     const url =
@@ -140,4 +176,91 @@ export function citySummary(city: string, country: string): Promise<CitySummary 
 export function firstSentences(text: string, count: number) {
   const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z])/);
   return { short: sentences.slice(0, count).join(' '), more: sentences.length > count };
+}
+
+/** Words a Wikipedia short description uses for food and drink ("Burmese noodle soup", "Malaysian dessert"). */
+const FOOD_WORDS =
+  /\b(dish|dishes|food|cuisine|soup|salad|noodles?|rice|curry|stew|snack|dessert|sweet|cake|bread|pastry|pancake|sandwich|dumplings?|porridge|sauce|condiment|drink|beverage|tea|coffee|juice|fritters?|skewers?|meat|fish|seafood|confection|delicacy|breakfast|street food)\b/i;
+
+const dishCache = new Map<string, Promise<Map<string, CityPhoto>>>();
+
+/**
+ * Free Wikipedia photos for dishes, found by their exact names (or Wikipedia's own redirects, e.g. "Tea leaf salad"
+ * -> "Lahpet"). Only pages whose short description says they are food or drink are used, so a name that means
+ * something else (or several things) gets no photo. Dishes without one keep their icon. Two requests per plan.
+ */
+export function dishPhotos(names: string[]): Promise<Map<string, CityPhoto>> {
+  const wanted = [...new Set(names.map((n) => n.trim()).filter(Boolean))].slice(0, 20);
+  const key = wanted.join('|').toLowerCase();
+  let found = dishCache.get(key);
+  if (!found) {
+    found = inTurn(() => lookUpDishes(wanted)).catch(() => new Map<string, CityPhoto>());
+    dishCache.set(key, found);
+  }
+  return found;
+}
+
+async function lookUpDishes(names: string[]): Promise<Map<string, CityPhoto>> {
+  const photos = new Map<string, CityPhoto>();
+  if (names.length === 0) return photos;
+  const pagesUrl =
+    'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1' +
+    `&prop=pageimages|description&piprop=name&pilicense=free&titles=${encodeURIComponent(names.join('|'))}`;
+  const response = await fetch(pagesUrl);
+  if (!response.ok) return photos;
+  const answer = (await response.json()) as {
+    query?: {
+      normalized?: { from: string; to: string }[];
+      redirects?: { from: string; to: string }[];
+      pages?: { title: string; missing?: boolean; description?: string; pageimage?: string }[];
+    };
+  };
+  const query = answer.query ?? {};
+  // The page title each dish name ended up at, after Wikipedia's spelling fixes and redirects
+  const step = (list: { from: string; to: string }[] | undefined, title: string) =>
+    list?.find((r) => r.from === title)?.to ?? title;
+  const fileOf = new Map<string, string>(); // dish name -> photo file
+  for (const name of names) {
+    const title = step(query.redirects, step(query.normalized, name));
+    const page = query.pages?.find((p) => p.title === title);
+    const description = page?.description ?? '';
+    if (!page || page.missing || !page.pageimage) continue;
+    if (!FOOD_WORDS.test(description) || /same term|same name|index of|disambiguation/i.test(description)) continue;
+    if (!/\.(jpe?g|png)$/i.test(page.pageimage)) continue; // no drawings or maps (SVG)
+    fileOf.set(name, page.pageimage);
+  }
+  if (fileOf.size === 0) return photos;
+
+  const files = [...new Set(fileOf.values())];
+  const infoUrl =
+    'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo' +
+    `&iiprop=url|extmetadata&iiurlwidth=240&titles=${encodeURIComponent(files.map((f) => `File:${f}`).join('|'))}`;
+  const infoResponse = await fetch(infoUrl);
+  if (!infoResponse.ok) return photos;
+  const info = (await infoResponse.json()) as {
+    query?: {
+      normalized?: { from: string; to: string }[];
+      pages?: {
+        title: string;
+        missing?: boolean;
+        imageinfo?: {
+          thumburl?: string;
+          descriptionurl?: string;
+          extmetadata?: { Artist?: { value?: string }; LicenseShortName?: { value?: string } };
+        }[];
+      }[];
+    };
+  };
+  for (const [name, file] of fileOf) {
+    const title = step(info.query?.normalized, `File:${file}`);
+    const image = info.query?.pages?.find((p) => p.title === title && !p.missing)?.imageinfo?.[0];
+    const license = plain(image?.extmetadata?.LicenseShortName?.value);
+    if (!image?.thumburl || !image.descriptionurl || !license) continue; // not on Commons or no licence: skip
+    const artist = plain(image.extmetadata?.Artist?.value);
+    photos.set(name, {
+      uri: image.thumburl,
+      credit: { artist: artist || 'Wikimedia Commons', license, url: image.descriptionurl },
+    });
+  }
+  return photos;
 }
