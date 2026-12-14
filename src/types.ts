@@ -137,3 +137,37 @@ export type MoneyRates = {
   sourceUrl: string;
   currencies: CurrencyRate[];
 };
+
+/** The owner's admin page (GET /admin/summary). Money is estimated US$; days are UTC. */
+export type AdminSummary = {
+  madeAt: string;
+  countingSince: string | null; // first day with Google, cost and failure counts
+  users: {
+    total: number | null; // null = Supabase couldn't be asked
+    newLast7Days: number | null;
+    newThisMonth: number | null;
+    signedInLast7Days: number | null;
+    madeAiPlanLast7Days: number;
+    withSavedTrips: number;
+    note: string | null;
+  };
+  activity: { label: string; today: number; last7Days: number; thisMonth: number }[];
+  claude: {
+    today: { calls: number; usd: number };
+    last7Days: { calls: number; usd: number };
+    thisMonth: { calls: number; usd: number };
+    averagePlanUsd: number | null;
+    model: string | null;
+  };
+  google: {
+    label: string;
+    googleName: string;
+    today: number;
+    thisMonth: number;
+    freePerMonth: number;
+    usdPer1000: number;
+    estimatedUsd: number;
+    parts: string | null;
+  }[];
+  limits: { label: string; used: number; limit: number; period: string }[];
+};

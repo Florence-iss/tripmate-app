@@ -16,7 +16,8 @@ import {
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { addStop, createPlan, removeStop, saveTrip, updateTrip, wakeServer } from './src/api';
+import { addStop, checkAdmin, createPlan, removeStop, saveTrip, updateTrip, wakeServer } from './src/api';
+import { AdminPage } from './src/components/AdminPage';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
 import { Hero } from './src/components/Hero';
@@ -91,6 +92,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(!supabase); // false until we know whether the user is logged in
+  const [adminId, setAdminId] = useState<string | null>(null); // the login the backend said is the owner's
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [page, setPage] = useState<Page>(startPage);
   const [packingVisit, setPackingVisit] = useState(0); // a new visit to the packing page starts fresh
@@ -220,6 +222,18 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // Ask the backend once per login whether it's the owner's (only then is the Admin link shown)
+  const userId = session?.user.id ?? null;
+  const isAdmin = userId !== null && adminId === userId;
+  useEffect(() => {
+    if (!userId) return;
+    let current = true;
+    checkAdmin().then((admin) => current && setAdminId(admin ? userId : null));
+    return () => {
+      current = false;
+    };
+  }, [userId]);
+
   // The browser's Back / Forward buttons move between pages
   useEffect(() => {
     if (!onWeb) return;
@@ -310,6 +324,7 @@ export default function App() {
         homeFood={homeFood}
         onHomeFoodChange={changeHomeFood}
         onPhoto={onPhoto}
+        isAdmin={isAdmin}
       />
       <TabBar page={shown === 'loading' ? page : shown} onNavigate={navigate} onPhoto={onPhoto} />
     </>
@@ -407,6 +422,8 @@ export default function App() {
           {shown === 'loading' ? <ActivityIndicator style={styles.pageLoading} /> : null}
 
           {shown === 'login' ? <LoginPage onBack={goBack} /> : null}
+
+          {shown === 'admin' ? <AdminPage /> : null}
 
           {shown === 'packing' ? (
             <View onLayout={(e) => { packingY.current = e.nativeEvent.layout.y; }}>

@@ -43,6 +43,8 @@ export function TopBar(props: {
   onHomeFoodChange: (cuisine: string) => void;
   /** Drawn over the home page's photo: white title, see-through button. */
   onPhoto?: boolean;
+  /** This login may open the admin page (the owner): the menu shows a link to it. */
+  isAdmin?: boolean;
 }) {
   const { open, section } = props.menu;
   const close = () => props.onMenu(MENU_CLOSED);
@@ -131,6 +133,21 @@ export function TopBar(props: {
                         <ProfileSection session={session} />
                       </View>
                     </Appear>
+                  ) : null}
+                  {props.isAdmin ? (
+                    <Pressable
+                      onPress={() => go('admin')}
+                      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                        styles.item,
+                        (pressed || hovered) && styles.itemHover,
+                        props.page === 'admin' && styles.itemCurrent,
+                      ]}
+                      accessibilityRole="menuitem"
+                      aria-current={props.page === 'admin' ? 'page' : undefined}
+                    >
+                      <Text style={styles.itemIcon}>📊</Text>
+                      <Text style={[styles.itemText, props.page === 'admin' && styles.itemTextCurrent]}>Admin</Text>
+                    </Pressable>
                   ) : null}
                 </>
               ) : (

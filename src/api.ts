@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
 import type {
+  AdminSummary,
   ApiError,
   HomeFood,
   MoneyRates,
@@ -211,3 +212,15 @@ export const getTrip = (id: number) => authed<SavedTripFull>(`/trips/${id}`);
 export const deleteTrip = (id: number) => authed<void>(`/trips/${id}`, { method: 'DELETE' });
 /** Deletes the account for good: saved trips and the login. */
 export const deleteAccount = () => authed<void>('/account', { method: 'DELETE' });
+
+/** True if this login may open the admin page (the backend checks ADMIN_EMAILS); false on any problem. */
+export async function checkAdmin(): Promise<boolean> {
+  try {
+    await authed<void>('/admin/check');
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** Sign-ups, use, estimated spending and today's limits, for the owner only. */
+export const getAdminSummary = () => authed<AdminSummary>('/admin/summary');
