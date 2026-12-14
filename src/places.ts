@@ -141,19 +141,12 @@ export const FAMOUS_PLACES: FamousPlace[] = [
   },
 ];
 
-/** A photo banner at the top of a page, with its title and tagline. */
-export type PageBannerInfo = { title: string; tagline: string; photo: ImageSourcePropType; credit: PhotoCredit };
-
 const creditOf = (key: string) => FAMOUS_PLACES.find((p) => p.key === key)!.credit;
 
-/** The photo banner of My trips (a wider crop of one of the famous-place photos). */
-export const PAGE_BANNERS: Record<'trips', PageBannerInfo> = {
-  trips: {
-    title: 'MY TRIPS',
-    tagline: 'Every trip you’ve saved, ready when you are',
-    photo: require('../assets/places/banner-interlaken.jpg'),
-    credit: creditOf('interlaken'),
-  },
+/** The top of My trips: a wider crop of the Interlaken valley photo. */
+export const TRIPS_PHOTO: { photo: ImageSourcePropType; credit: PhotoCredit } = {
+  photo: require('../assets/places/banner-interlaken.jpg'),
+  credit: creditOf('interlaken'),
 };
 
 /** The top of the Packing page: camping above the clouds on Mount Rinjani, Lombok, at sunset. */

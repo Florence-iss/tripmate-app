@@ -18,6 +18,42 @@ const API_URL =
   process.env.EXPO_PUBLIC_API_URL ??
   (Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080');
 
+let awake = false;
+let waking: Promise<boolean> | null = null;
+
+/** True once the server has answered since the page opened (it can still have fallen asleep since). */
+export const isServerAwake = () => awake;
+
+/**
+ * Wakes the online server. The free server sleeps after 15 minutes without visitors and needs about a minute to
+ * start, so the website calls this as soon as it opens: the server starts while the user fills in the form.
+ * Resolves true once it answers (GET /health: free, no AI, no Google).
+ */
+export function wakeServer(): Promise<boolean> {
+  if (!waking) {
+    waking = (async () => {
+      for (let tries = 0; tries < 4; tries++) {
+        try {
+          const response = await fetch(`${API_URL}/health`, { cache: 'no-store' });
+          if (response.ok) {
+            awake = true;
+            return true;
+          }
+        } catch {
+          // still starting, or offline: try again shortly
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+      }
+      return false;
+    })();
+    // Next call asks again (a later call may find it asleep again, or awake after a failed try)
+    waking.finally(() => {
+      waking = null;
+    });
+  }
+  return waking;
+}
+
 /** Plans a trip. Logged-in users send their login ticket, which lets the backend make a real AI plan. */
 export const createPlan = (request: PlanRequest) => postOpen<TripPlan>('/plan', request);
 

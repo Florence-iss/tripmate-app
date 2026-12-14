@@ -9,6 +9,25 @@ export type CityPhoto = { uri: string; credit: PhotoCredit };
 
 const cache = new Map<string, Promise<CitySummary | null>>();
 
+// At most 3 cities are looked up at once (My trips can list many), to be gentle with Wikipedia
+let running = 0;
+const waiting: (() => void)[] = [];
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= 3) await new Promise<void>((resolve) => waiting.push(resolve));
+  running++;
+  try {
+    return await work();
+  } finally {
+    running--;
+    waiting.shift()?.();
+  }
+}
+
+/** The same Commons photo at 960 px wide, for cards (Commons makes these sizes; originals stay as they are). */
+export function cardSizePhoto(uri: string) {
+  return uri.replace('/1920px-', '/960px-');
+}
+
 /** Tidies Wikipedia's summary text: drops gaps left by removed pronunciations, e.g. "Kyoto City , is". */
 function tidy(text: string) {
   return text
@@ -101,7 +120,7 @@ export function citySummary(city: string, country: string): Promise<CitySummary 
   const key = `${city}|${country}`.toLowerCase();
   let found = cache.get(key);
   if (!found) {
-    found = (async () => {
+    found = inTurn(async () => {
       for (const title of [city, `${city}, ${country}`]) {
         try {
           const summary = await lookUp(title, country);
@@ -111,7 +130,7 @@ export function citySummary(city: string, country: string): Promise<CitySummary 
         }
       }
       return null;
-    })();
+    });
     cache.set(key, found);
   }
   return found;

@@ -18,7 +18,6 @@ import {
   HERO_CREDIT,
   HERO_PHOTO,
   type FamousPlace,
-  type PageBannerInfo,
   type PhotoCredit,
 } from '../places';
 import { colors } from '../theme';
@@ -113,41 +112,6 @@ export function Hero(props: { header: ReactNode; onStart: () => void; onPick: (p
         </View>
       </View>
     </View>
-  );
-}
-
-/**
- * The top of My trips, Packing and Money: a wide photo with the menu and tabs on it, and the page's title and
- * tagline in big white letters, in the same style as the home page.
- */
-export function PageBanner(props: { header: ReactNode; banner: PageBannerInfo }) {
-  const { width } = useWindowDimensions();
-  const wide = width > WIDE;
-  return (
-    <ImageBackground
-      source={props.banner.photo}
-      resizeMode="cover"
-      style={[styles.banner, wide && styles.bannerWide]}
-      imageStyle={styles.fill}
-    >
-      <LinearGradient
-        colors={['rgba(24, 14, 8, 0.6)', 'rgba(24, 14, 8, 0.3)', 'rgba(24, 14, 8, 0.6)']}
-        locations={[0, 0.5, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={styles.inner}>
-        {props.header}
-        <Appear>
-          <View style={styles.bannerText}>
-            <Text style={[styles.bannerTitle, wide && styles.bannerTitleWide]} accessibilityRole="header">
-              {props.banner.title}
-            </Text>
-            <Text style={[styles.subtitle, wide && styles.subtitleWide]}>{props.banner.tagline}</Text>
-          </View>
-        </Appear>
-      </View>
-      <Credit credit={props.banner.credit} style={styles.bannerCredit} />
-    </ImageBackground>
   );
 }
 
@@ -254,20 +218,6 @@ const styles = StyleSheet.create({
   cardNameWide: { fontSize: 17, letterSpacing: 3 },
   cardCountry: { fontSize: 12, color: colors.menuSelectedText, fontWeight: '600', marginTop: 1 },
   cardBlurb: { fontSize: 13, color: '#666', textAlign: 'center', marginTop: 6, lineHeight: 18 },
-  banner: { paddingBottom: 26 },
-  bannerWide: { paddingBottom: 40 },
-  bannerText: { alignItems: 'center', marginTop: 12 },
-  bannerTitle: {
-    color: '#fff',
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: 5,
-    textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.35)',
-    textShadowRadius: 12,
-  },
-  bannerTitleWide: { fontSize: 44, letterSpacing: 10 },
-  bannerCredit: { position: 'absolute', right: 10, bottom: 4 },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 10 },
   pagerArrow: { fontSize: 26, color: colors.menuSelectedText, paddingHorizontal: 8, lineHeight: 28 },
   pagerText: { color: '#7A6A60', fontSize: 13 },

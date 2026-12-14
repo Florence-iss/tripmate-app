@@ -17,10 +17,10 @@ import {
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { createPlan, saveTrip } from './src/api';
+import { createPlan, saveTrip, wakeServer } from './src/api';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
-import { Hero, PageBanner } from './src/components/Hero';
+import { Hero } from './src/components/Hero';
 import { PackingHero } from './src/components/PackingHero';
 import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
@@ -28,10 +28,10 @@ import { MENU_CLOSED, TabBar, TopBar, type MenuState } from './src/components/Me
 import { PlanningStatus } from './src/components/PlanningStatus';
 import { MoneyPage } from './src/components/MoneyPage';
 import { PackingPage } from './src/components/PackingPage';
-import { SavedTrips } from './src/components/SavedTrips';
+import { TripsPage } from './src/components/TripsPage';
 import { StopPhoto } from './src/components/StopPhoto';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './src/components/TripChoices';
-import { PAGE_BANNERS, type FamousPlace } from './src/places';
+import { type FamousPlace } from './src/places';
 import { loadTripDefaults, type TripDefaults } from './src/settings';
 import { WebDateInput } from './src/components/WebDateInput';
 import {
@@ -106,6 +106,16 @@ export default function App() {
 
   useEffect(() => {
     loadTripDefaults().then(applyDefaults);
+  }, []);
+
+  // Wake the online server now, so it's ready by the time the user presses Plan; while the page is open and
+  // on screen, say hello every 10 minutes so it doesn't fall asleep (it sleeps after 15 quiet minutes)
+  useEffect(() => {
+    wakeServer();
+    const timer = setInterval(() => {
+      if (!onWeb || document.visibilityState === 'visible') wakeServer();
+    }, 10 * 60 * 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -337,7 +347,18 @@ export default function App() {
           ) : shown === 'money' ? (
             <MoneyPage key={moneyVisit} currency={plan?.localCurrency ?? null} header={header(true)} />
           ) : shown === 'trips' ? (
-            <PageBanner header={header(true)} banner={PAGE_BANNERS.trips} />
+            <TripsPage
+              header={header(true)}
+              onOpen={(saved) => {
+                setPlan(saved);
+                setSaveMessage(null);
+                navigate('plan');
+              }}
+              onPlanNew={() => {
+                navigate('plan');
+                setTimeout(scrollToPlanner, 400); // once the planner has been drawn
+              }}
+            />
           ) : (
             <SkyBand />
           )}
@@ -348,18 +369,6 @@ export default function App() {
           {shown === 'loading' ? <ActivityIndicator style={styles.pageLoading} /> : null}
 
           {shown === 'login' ? <LoginPage onBack={goBack} /> : null}
-
-          {shown === 'trips' ? (
-            <View>
-              <SavedTrips
-                onOpen={(saved) => {
-                  setPlan(saved);
-                  setSaveMessage(null);
-                  navigate('plan');
-                }}
-              />
-            </View>
-          ) : null}
 
           {shown === 'packing' ? (
             <View onLayout={(e) => { packingY.current = e.nativeEvent.layout.y; }}>
