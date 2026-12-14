@@ -4,13 +4,16 @@ import { Platform } from 'react-native';
  * The website's pages. Each has its own address (e.g. /trips), so links, bookmarks, refresh and the browser's
  * Back button all work. Phone apps just switch pages.
  */
-export type Page = 'plan' | 'login' | 'trips' | 'packing' | 'money' | 'admin';
+export type Page = 'plan' | 'login' | 'trips' | 'packing' | 'money' | 'admin' | 'adminUsers' | 'adminReport';
 
 /** Parts of the ☰ menu that open and close inside it (they used to be pages). */
 export type MenuSection = 'profile' | 'settings';
 
 /** Pages that only make sense when logged in; logged-out visitors are sent to the login page first. */
-export const LOGIN_REQUIRED: ReadonlySet<Page> = new Set(['trips', 'admin']);
+export const LOGIN_REQUIRED: ReadonlySet<Page> = new Set(['trips', 'admin', 'adminUsers', 'adminReport']);
+
+/** The owner's admin pages: they have their own tabs instead of the traveller's. */
+export const ADMIN_PAGES: ReadonlySet<Page> = new Set(['admin', 'adminUsers', 'adminReport']);
 
 const PATHS: Record<Page, string> = {
   plan: '/',
@@ -19,6 +22,8 @@ const PATHS: Record<Page, string> = {
   packing: '/packing',
   money: '/money',
   admin: '/admin',
+  adminUsers: '/admin/users',
+  adminReport: '/admin/report',
 };
 
 const TITLES: Record<Page, string> = {
@@ -28,6 +33,8 @@ const TITLES: Record<Page, string> = {
   packing: 'Packing list · TripMate',
   money: 'Money converter · TripMate',
   admin: 'Admin · TripMate',
+  adminUsers: 'Users · Admin · TripMate',
+  adminReport: 'Report · Admin · TripMate',
 };
 
 export const onWeb = Platform.OS === 'web' && typeof window !== 'undefined';

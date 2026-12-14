@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import type {
   AdminSummary,
+  AdminTrends,
+  AdminUsers,
   ApiError,
   HomeFood,
   MoneyRates,
@@ -224,3 +226,7 @@ export async function checkAdmin(): Promise<boolean> {
 }
 /** Sign-ups, use, estimated spending and today's limits, for the owner only. */
 export const getAdminSummary = () => authed<AdminSummary>('/admin/summary');
+/** Everyone who signed up and what they used, for the owner only. */
+export const getAdminUsers = () => authed<AdminUsers>('/admin/users');
+/** Day-by-day use over the last 7, 30 or 90 days, for the owner only. */
+export const getAdminReport = (days: number) => authed<AdminTrends>(`/admin/report?days=${days}`);

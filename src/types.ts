@@ -171,3 +171,47 @@ export type AdminSummary = {
   }[];
   limits: { label: string; used: number; limit: number; period: string }[];
 };
+
+/** Everyone and what they used (GET /admin/users), most recently active first. */
+export type AdminUsers = {
+  users: {
+    id: string;
+    email: string | null; // null when Supabase couldn't be asked
+    joined: string | null;
+    lastSignIn: string | null;
+    lastActive: string | null;
+    aiPlansLast24h: number;
+    aiPlansThisMonth: number;
+    aiPlansTotal: number;
+    packingLists: number;
+    savedTrips: number;
+    estimatedUsd: number | null;
+  }[];
+  planLimitPerUser: number;
+  note: string | null;
+};
+
+export type AdminDay = {
+  day: string | null; // null for the totals
+  aiPlans: number;
+  samplePlans: number;
+  failedPlans: number;
+  packingLists: number;
+  tripsSaved: number;
+  signups: number | null;
+  activeUsers: number;
+  claudeUsd: number;
+  googleCalls: number;
+};
+
+/** Day-by-day use (GET /admin/report?days=). Days are UTC. */
+export type AdminTrends = {
+  days: number;
+  from: string;
+  to: string;
+  daily: AdminDay[];
+  totals: AdminDay;
+  plannedPlaces: { name: string; count: number }[];
+  savedPlaces: { name: string; count: number }[];
+  countingSince: string | null;
+};

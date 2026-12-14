@@ -18,13 +18,15 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { addStop, checkAdmin, createPlan, removeStop, saveTrip, updateTrip, wakeServer } from './src/api';
 import { AdminPage } from './src/components/AdminPage';
+import { AdminReportPage } from './src/components/AdminReportPage';
+import { AdminUsersPage } from './src/components/AdminUsersPage';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
 import { Hero } from './src/components/Hero';
 import { PackingHero } from './src/components/PackingHero';
 import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
-import { MENU_CLOSED, TabBar, TopBar, type MenuState } from './src/components/Menu';
+import { ADMIN_TABS, MENU_CLOSED, TabBar, TopBar, type MenuState } from './src/components/Menu';
 import { PlanningStatus } from './src/components/PlanningStatus';
 import { StayField } from './src/components/PlaceField';
 import { MoneyPage } from './src/components/MoneyPage';
@@ -38,6 +40,7 @@ import { loadHomeFood, loadTripDefaults, saveHomeFood, type TripDefaults } from 
 import { FoodFromHome } from './src/components/HomeFood';
 import { WebDateInput } from './src/components/WebDateInput';
 import {
+  ADMIN_PAGES,
   LOGIN_REQUIRED,
   menuSectionFromAddress,
   onWeb,
@@ -326,7 +329,12 @@ export default function App() {
         onPhoto={onPhoto}
         isAdmin={isAdmin}
       />
-      <TabBar page={shown === 'loading' ? page : shown} onNavigate={navigate} onPhoto={onPhoto} />
+      <TabBar
+        page={shown === 'loading' ? page : shown}
+        onNavigate={navigate}
+        onPhoto={onPhoto}
+        tabs={ADMIN_PAGES.has(shown === 'loading' ? page : shown) ? ADMIN_TABS : undefined}
+      />
     </>
   );
 
@@ -424,6 +432,8 @@ export default function App() {
           {shown === 'login' ? <LoginPage onBack={goBack} /> : null}
 
           {shown === 'admin' ? <AdminPage /> : null}
+          {shown === 'adminUsers' ? <AdminUsersPage /> : null}
+          {shown === 'adminReport' ? <AdminReportPage /> : null}
 
           {shown === 'packing' ? (
             <View onLayout={(e) => { packingY.current = e.nativeEvent.layout.y; }}>

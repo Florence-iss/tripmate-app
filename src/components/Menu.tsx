@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 
-import { onWeb, type MenuSection, type Page } from '../navigation';
+import { ADMIN_PAGES, onWeb, type MenuSection, type Page } from '../navigation';
 import type { TripDefaults } from '../settings';
 import { colors } from '../theme';
 import { Appear } from './Look';
@@ -17,6 +17,14 @@ const TABS: Item[] = [
   { page: 'trips', label: 'My trips', icon: '🧳' },
   { page: 'packing', label: 'Packing', icon: '🎒' },
   { page: 'money', label: 'Money', icon: '💱' },
+];
+
+/** The admin pages' own tabs, with a way back to the traveller's app. */
+export const ADMIN_TABS: Item[] = [
+  { page: 'admin', label: 'Overview', icon: '📊' },
+  { page: 'adminUsers', label: 'Users', icon: '👥' },
+  { page: 'adminReport', label: 'Report', icon: '📈' },
+  { page: 'plan', label: 'Back to app', icon: '🏠' },
 ];
 
 /** Whether the ☰ menu is open, and which of its parts (Profile, Settings) is opened up inside it. */
@@ -140,13 +148,13 @@ export function TopBar(props: {
                       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                         styles.item,
                         (pressed || hovered) && styles.itemHover,
-                        props.page === 'admin' && styles.itemCurrent,
+                        ADMIN_PAGES.has(props.page) && styles.itemCurrent,
                       ]}
                       accessibilityRole="menuitem"
-                      aria-current={props.page === 'admin' ? 'page' : undefined}
+                      aria-current={ADMIN_PAGES.has(props.page) ? 'page' : undefined}
                     >
                       <Text style={styles.itemIcon}>📊</Text>
-                      <Text style={[styles.itemText, props.page === 'admin' && styles.itemTextCurrent]}>Admin</Text>
+                      <Text style={[styles.itemText, ADMIN_PAGES.has(props.page) && styles.itemTextCurrent]}>Admin</Text>
                     </Pressable>
                   ) : null}
                 </>
@@ -208,11 +216,14 @@ export function TopBar(props: {
   );
 }
 
-/** Plan · My trips · Packing · Money: always on screen, the page you're on is underlined in orange. */
-export function TabBar(props: { page: Page; onNavigate: (page: Page) => void; onPhoto?: boolean }) {
+/**
+ * Plan · My trips · Packing · Money (or the admin pages' tabs): always on screen, the page you're on is underlined
+ * in orange.
+ */
+export function TabBar(props: { page: Page; onNavigate: (page: Page) => void; onPhoto?: boolean; tabs?: Item[] }) {
   return (
     <View style={[styles.tabs, props.onPhoto && styles.tabsOnPhoto]} accessibilityRole="tablist">
-      {TABS.map((tab) => {
+      {(props.tabs ?? TABS).map((tab) => {
         const current = tab.page === props.page;
         return (
           <Pressable
