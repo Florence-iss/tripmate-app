@@ -4,7 +4,6 @@ import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
   BackHandler,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -29,7 +28,7 @@ import { PlanningStatus } from './src/components/PlanningStatus';
 import { MoneyPage } from './src/components/MoneyPage';
 import { PackingPage } from './src/components/PackingPage';
 import { TripsPage } from './src/components/TripsPage';
-import { StopPhoto } from './src/components/StopPhoto';
+import { PlanDays } from './src/components/PlanDays';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './src/components/TripChoices';
 import { type FamousPlace } from './src/places';
 import { loadTripDefaults, type TripDefaults } from './src/settings';
@@ -600,59 +599,7 @@ function PlanView({ plan }: { plan: TripPlan }) {
         </Appear>
       ) : null}
 
-      {plan.days.map((day, i) => (
-        <Appear key={day.dayNumber} order={i + 1}>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>
-              Day {day.dayNumber} · {day.date}
-            </Text>
-            <Text style={styles.muted}>
-              {day.weather.summary}, {day.weather.minTempC}–{day.weather.maxTempC}°C
-            </Text>
-
-            {day.stops.map((stop) => (
-              <View key={stop.order} style={styles.stop}>
-                <Text style={styles.stopName}>
-                  {stop.arriveAt.slice(0, 5)} · {stop.name}
-                </Text>
-                {stop.photoPlaceId ? <StopPhoto key={stop.photoPlaceId} placeId={stop.photoPlaceId} name={stop.name} /> : null}
-                <Text style={styles.muted}>
-                  {/^(open|closed)\b/i.test(stop.openingHours) ? stop.openingHours : `Open ${stop.openingHours}`} · Entry{' '}
-                  {stop.entryFee.local === 0 ? 'free' : money(stop.entryFee)}
-                </Text>
-                {stop.limits.map((limit) => (
-                  <Text key={limit} style={styles.limit}>
-                    ⚠︎ {limit}
-                  </Text>
-                ))}
-                {stop.latitude !== null ? (
-                  <Pressable
-                    onPress={() =>
-                      Linking.openURL(
-                        `https://www.youtube.com/results?search_query=${encodeURIComponent(`${stop.name} ${plan.city}`)}`,
-                      )
-                    }
-                    accessibilityRole="link"
-                  >
-                    <Text style={styles.link}>▶ Watch on YouTube</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ))}
-
-            <Text style={styles.total}>
-              Day budget{plan.travelers > 1 ? ` for ${plan.travelers}` : ''}: {money(day.budget.total)}
-            </Text>
-            <Text style={styles.muted}>
-              Entry {money(day.budget.entry)} · Food {money(day.budget.food)} · Transport{' '}
-              {money(day.budget.transport)}
-            </Text>
-            {day.budget.transportNote ? (
-              <Text style={styles.muted}>Getting around: {day.budget.transportNote}</Text>
-            ) : null}
-          </View>
-        </Appear>
-      ))}
+      <PlanDays plan={plan} money={money} />
 
       {cost ? (
         <Text style={styles.costRepeat}>
@@ -662,7 +609,7 @@ function PlanView({ plan }: { plan: TripPlan }) {
         </Text>
       ) : null}
 
-      <Appear order={plan.days.length + 1}>
+      <Appear order={2}>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Things to bring</Text>
           {plan.thingsToBring.map((item) => (
@@ -671,7 +618,7 @@ function PlanView({ plan }: { plan: TripPlan }) {
         </View>
       </Appear>
 
-      <Appear order={plan.days.length + 2}>
+      <Appear order={3}>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Must-try food</Text>
           {plan.mustTryFood.map((food) => (
@@ -756,11 +703,6 @@ const styles = StyleSheet.create({
   heading: { fontSize: 20, fontWeight: '700', marginBottom: 12 },
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 12, gap: 4 },
   cardTitle: { fontSize: 17, fontWeight: '700' },
-  muted: { color: '#666', fontSize: 13 },
-  stop: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginVertical: 6 },
-  stopName: { fontSize: 15, fontWeight: '600' },
-  limit: { color: '#9A5B00', fontSize: 13 },
-  total: { fontWeight: '700', marginTop: 6 },
   costCard: {
     backgroundColor: colors.menuSelected,
     borderRadius: 14,
@@ -777,7 +719,6 @@ const styles = StyleSheet.create({
   costNote: { fontSize: 12, color: '#7A6A60', marginTop: 2 },
   costRepeat: { fontSize: 14, fontWeight: '600', color: '#444', marginBottom: 12, textAlign: 'center' },
   bold: { fontWeight: '600' },
-  link: { color: colors.link, fontSize: 13, marginTop: 4, fontWeight: '600' },
   saveButton: {
     borderWidth: 1,
     borderColor: colors.button,

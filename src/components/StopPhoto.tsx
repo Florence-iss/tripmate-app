@@ -40,8 +40,18 @@ export function StopPhoto(props: { placeId: string; name: string }) {
   }
   return (
     <View style={styles.row}>
-      <Pressable onPress={show} disabled={loading} accessibilityRole="button" hitSlop={6}>
-        <Text style={styles.link}>📷 Show photo</Text>
+      <Pressable
+        onPress={show}
+        disabled={loading}
+        accessibilityRole="button"
+        accessibilityLabel={`Show a photo of ${props.name}`}
+        hitSlop={6}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+          styles.pill,
+          (pressed || hovered) && styles.pillHover,
+        ]}
+      >
+        <Text style={styles.pillText}>📷 Photo</Text>
       </Pressable>
       {loading ? <ActivityIndicator size="small" /> : null}
       {problem ? <Text style={styles.problem}>{problem}</Text> : null}
@@ -50,10 +60,12 @@ export function StopPhoto(props: { placeId: string; name: string }) {
 }
 
 const styles = StyleSheet.create({
-  box: { marginBottom: 6 },
+  box: { width: '100%', marginBottom: 2 },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 10, backgroundColor: '#E4E7EB' },
   credit: { fontSize: 11, color: '#888', marginTop: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2, flexWrap: 'wrap' },
-  link: { color: colors.link, fontSize: 13, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  pill: { borderWidth: 1, borderColor: '#F3D3C2', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
+  pillHover: { backgroundColor: colors.menuSelected },
+  pillText: { color: colors.link, fontSize: 12, fontWeight: '700' },
   problem: { color: '#888', fontSize: 12 },
 });
