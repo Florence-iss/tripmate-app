@@ -7,16 +7,38 @@ import { colors } from '../theme';
 const WAIT_MS = 400; // ask once typing pauses: each new search is a (capped) Google call
 const MIN_LETTERS = 3;
 
+/** The "Staying at" box: hotels and areas in the trip's city. */
+export function StayField(props: { value: string; onChange: (text: string) => void; city: string; country: string }) {
+  const city = props.city.trim();
+  const ready = city.length >= 2 && props.country.trim().length >= 2;
+  return (
+    <PlaceField
+      {...props}
+      label="Staying at"
+      placeholder={ready ? `Hotel name or area in ${city} (optional)` : 'Hotel name or area (optional)'}
+    />
+  );
+}
+
 /**
- * The "Staying at" box. Once the city and country are filled in, hotels, areas and places in that city whose
- * name matches what's typed are listed underneath, with their address. Picking one fills in its name, spelt the
- * way Google knows it, so the plan can find the stay. Typing any other name still works.
+ * A box for a place name. Once the city and country are known, hotels, areas and places in that city whose name
+ * matches what's typed are listed underneath, with their address. Picking one fills in its name, spelt the way
+ * Google knows it, so the backend can find it. Typing any other name still works.
  */
-export function StayField(props: {
+export function PlaceField(props: {
   value: string;
   onChange: (text: string) => void;
   city: string;
   country: string;
+  label: string;
+  placeholder: string;
+  /** Enter was pressed. */
+  onSubmit?: () => void;
+  /** A hint was picked (after its name was filled in). */
+  onPick?: (choice: PlaceSuggestion) => void;
+  autoFocus?: boolean;
+  /** Draws the label (true) or only uses it for screen readers (false). */
+  showLabel?: boolean;
 }) {
   const [suggestions, setSuggestions] = useState<{ key: string; list: PlaceSuggestion[] } | null>(null);
   const [typing, setTyping] = useState(false); // only suggest after the user types
@@ -49,6 +71,7 @@ export function StayField(props: {
     setTyping(false);
     setSuggestions(null);
     props.onChange(choice.name);
+    props.onPick?.(choice);
   }
 
   // Only this search's answer (not an older one), and not when it only repeats exactly what's typed
@@ -57,8 +80,8 @@ export function StayField(props: {
   const showList = typing && ready && text.length >= MIN_LETTERS && list.length > 0 && !onlyRepeats;
 
   return (
-    <View style={styles.field}>
-      <Text style={styles.label}>Staying at</Text>
+    <View style={props.showLabel === false ? null : styles.field}>
+      {props.showLabel === false ? null : <Text style={styles.label}>{props.label}</Text>}
       <TextInput
         style={styles.input}
         value={props.value}
@@ -70,11 +93,16 @@ export function StayField(props: {
         onBlur={() => {
           blurTimer.current = setTimeout(() => setTyping(false), 200);
         }}
-        placeholder={ready ? `Hotel name or area in ${city} (optional)` : 'Hotel name or area (optional)'}
+        onSubmitEditing={() => {
+          setTyping(false);
+          props.onSubmit?.();
+        }}
+        placeholder={props.placeholder}
         placeholderTextColor="#AAA"
         autoCorrect={false}
         autoComplete="off"
-        accessibilityLabel="Staying at"
+        autoFocus={props.autoFocus}
+        accessibilityLabel={props.label}
       />
       {showList ? (
         <View style={styles.list} accessibilityRole="list">

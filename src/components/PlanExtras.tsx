@@ -70,7 +70,7 @@ function foodIcon(name: string, description: string) {
 }
 
 /** A colourful header for a plan section: a warm gradient with a big title and a short line under it. */
-function SectionHeader(props: { icon: string; title: string; line: string; display: object | null; colors: [string, string] }) {
+export function SectionHeader(props: { icon: string; title: string; line: string; display: object | null; colors: [string, string] }) {
   return (
     <LinearGradient colors={props.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
       <Text style={styles.headerIcon}>{props.icon}</Text>

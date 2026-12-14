@@ -71,7 +71,12 @@ function confirmDelete(trip: SavedTripSummary, onConfirm: () => void) {
  * My trips: a mountain photo with a big title, the user's travel totals and a "Next up" countdown, then every saved
  * trip as a photo card of its city (coming up first, then past trips). Tap a card to open its plan.
  */
-export function TripsPage(props: { header: ReactNode; onOpen: (plan: TripPlan) => void; onPlanNew: () => void }) {
+export function TripsPage(props: {
+  header: ReactNode;
+  /** id: the saved trip's, so changes to it (e.g. added stops) are saved to the same trip. */
+  onOpen: (plan: TripPlan, id: number) => void;
+  onPlanNew: () => void;
+}) {
   const { width } = useWindowDimensions();
   const wide = width > WIDE;
   const [fontsLoaded] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold });
@@ -108,7 +113,7 @@ export function TripsPage(props: { header: ReactNode; onOpen: (plan: TripPlan) =
     setBusy(trip.id);
     setError(null);
     try {
-      props.onOpen((await getTrip(trip.id)).plan);
+      props.onOpen((await getTrip(trip.id)).plan, trip.id);
     } catch (e) {
       showError(e, 'Could not open this trip');
       setBusy(null);

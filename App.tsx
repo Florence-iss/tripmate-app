@@ -16,7 +16,7 @@ import {
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { createPlan, saveTrip, wakeServer } from './src/api';
+import { addStop, createPlan, removeStop, saveTrip, updateTrip, wakeServer } from './src/api';
 import { AccountNotice } from './src/components/Account';
 import { CityField } from './src/components/CityField';
 import { Hero } from './src/components/Hero';
@@ -25,7 +25,7 @@ import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
 import { MENU_CLOSED, TabBar, TopBar, type MenuState } from './src/components/Menu';
 import { PlanningStatus } from './src/components/PlanningStatus';
-import { StayField } from './src/components/StayField';
+import { StayField } from './src/components/PlaceField';
 import { MoneyPage } from './src/components/MoneyPage';
 import { PackingPage } from './src/components/PackingPage';
 import { TripsPage } from './src/components/TripsPage';
@@ -33,7 +33,8 @@ import { PlanDays } from './src/components/PlanDays';
 import { MustTryFood, ThingsToBring } from './src/components/PlanExtras';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './src/components/TripChoices';
 import { type FamousPlace } from './src/places';
-import { loadTripDefaults, type TripDefaults } from './src/settings';
+import { loadHomeFood, loadTripDefaults, saveHomeFood, type TripDefaults } from './src/settings';
+import { FoodFromHome } from './src/components/HomeFood';
 import { WebDateInput } from './src/components/WebDateInput';
 import {
   LOGIN_REQUIRED,
@@ -80,6 +81,10 @@ export default function App() {
   const [transport, setTransport] = useState<TransportMode>('TRANSIT');
   const [stayAt, setStayAt] = useState('');
   const [plan, setPlan] = useState<TripPlan | null>(null);
+  // A new plan (or opened trip) gets a new number, so its cards slide in; editing a plan keeps it (same day tab)
+  const [planVersion, setPlanVersion] = useState(0);
+  const [savedTripId, setSavedTripId] = useState<number | null>(null); // the plan is this saved trip
+  const [homeFood, setHomeFood] = useState(''); // e.g. "Myanmar" (Settings), '' = not chosen
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
@@ -107,7 +112,32 @@ export default function App() {
 
   useEffect(() => {
     loadTripDefaults().then(applyDefaults);
+    loadHomeFood().then(setHomeFood);
   }, []);
+
+  function changeHomeFood(cuisine: string) {
+    setHomeFood(cuisine);
+    saveHomeFood(cuisine).catch(() => undefined);
+  }
+
+  /** A fresh plan, or a saved trip (id) opened from My trips. */
+  function showPlan(next: TripPlan | null, id: number | null = null) {
+    setPlan(next);
+    setSavedTripId(id);
+    setPlanVersion((v) => v + 1);
+  }
+
+  /** A stop was added or removed: show the changed plan, and keep a saved trip up to date. */
+  async function changePlan(next: TripPlan) {
+    setPlan(next);
+    if (savedTripId === null) return;
+    try {
+      await updateTrip(savedTripId, next);
+      setSaveMessage('Change saved to My trips ✓');
+    } catch (e) {
+      setSaveMessage(`Couldn’t save the change to My trips: ${e instanceof Error ? e.message : 'please try again'}`);
+    }
+  }
 
   // Wake the online server now, so it's ready by the time the user presses Plan; while the page is open and
   // on screen, say hello every 10 minutes so it doesn't fall asleep (it sleeps after 15 quiet minutes)
@@ -216,7 +246,8 @@ export default function App() {
     if (!plan) return;
     setSaveMessage(null);
     try {
-      await saveTrip(plan);
+      const saved = await saveTrip(plan);
+      setSavedTripId(saved.id); // later changes update this trip instead of saving a second one
       setSaveMessage('Saved to My trips ✓');
     } catch (e) {
       setSaveMessage(e instanceof Error ? e.message : 'Could not save this trip');
@@ -228,7 +259,7 @@ export default function App() {
     setError(null);
     setSaveMessage(null);
     try {
-      setPlan(
+      showPlan(
         await createPlan({
           country: country.trim(),
           city: city.trim(),
@@ -241,7 +272,7 @@ export default function App() {
         }),
       );
     } catch (e) {
-      setPlan(null);
+      showPlan(null);
       setError(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
       setLoading(false);
@@ -272,6 +303,8 @@ export default function App() {
         onNavigate={navigate}
         onLogOut={() => supabase?.auth.signOut()}
         onDefaultsChange={applyDefaults}
+        homeFood={homeFood}
+        onHomeFoodChange={changeHomeFood}
         onPhoto={onPhoto}
       />
       <TabBar page={shown === 'loading' ? page : shown} onNavigate={navigate} onPhoto={onPhoto} />
@@ -350,8 +383,8 @@ export default function App() {
           ) : shown === 'trips' ? (
             <TripsPage
               header={header(true)}
-              onOpen={(saved) => {
-                setPlan(saved);
+              onOpen={(saved, id) => {
+                showPlan(saved, id);
                 setSaveMessage(null);
                 navigate('plan');
               }}
@@ -423,7 +456,9 @@ export default function App() {
               <View onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
                 {error && <Text style={styles.error}>{error}</Text>}
 
-                {plan && session ? (
+                {plan && session && savedTripId !== null ? (
+                  <Text style={styles.saveMessage}>📌 This trip is in My trips; changes are saved there.</Text>
+                ) : plan && session ? (
                   <Pressable style={styles.saveButton} onPress={onSaveTrip} accessibilityRole="button">
                     <Text style={styles.saveButtonText}>Save this trip</Text>
                   </Pressable>
@@ -446,7 +481,24 @@ export default function App() {
                 ) : null}
                 {plan && (
                   // A new plan gets a new key, so its cards slide in again
-                  <PlanView key={`${plan.city}|${plan.startDate}|${plan.endDate}|${plan.tripCost?.total.local}`} plan={plan} onPackingList={() => openPacking(plan)} />
+                  <PlanView
+                    key={planVersion}
+                    plan={plan}
+                    onPackingList={() => openPacking(plan)}
+                    onAddStop={
+                      session
+                        ? async (dayNumber, name) => changePlan(await addStop(plan, dayNumber, name))
+                        : undefined
+                    }
+                    onRemoveStop={
+                      session
+                        ? async (dayNumber, order) => changePlan(await removeStop(plan, dayNumber, order))
+                        : undefined
+                    }
+                    onLogin={() => navigate('login')}
+                    homeFood={homeFood}
+                    onHomeFoodChange={changeHomeFood}
+                  />
                 )}
               </View>
             </>
@@ -552,7 +604,16 @@ function DateField(props: {
   );
 }
 
-function PlanView({ plan, onPackingList }: { plan: TripPlan; onPackingList: () => void }) {
+function PlanView(props: {
+  plan: TripPlan;
+  onPackingList: () => void;
+  onAddStop?: (dayNumber: number, name: string) => Promise<void>;
+  onRemoveStop?: (dayNumber: number, order: number) => Promise<void>;
+  onLogin: () => void;
+  homeFood: string;
+  onHomeFoodChange: (cuisine: string) => void;
+}) {
+  const { plan, onPackingList } = props;
   const money = (m: Money) =>
     `${m.local.toLocaleString()} ${plan.localCurrency}${m.sgd === null ? '' : ` (S$${m.sgd.toFixed(2)})`}`;
   const sgdOrLocal = (m: Money) =>
@@ -596,7 +657,13 @@ function PlanView({ plan, onPackingList }: { plan: TripPlan; onPackingList: () =
         </Appear>
       ) : null}
 
-      <PlanDays plan={plan} money={money} />
+      <PlanDays
+        plan={plan}
+        money={money}
+        onAddStop={props.onAddStop}
+        onRemoveStop={props.onRemoveStop}
+        onLogin={props.onLogin}
+      />
 
       {cost ? (
         <Text style={styles.costRepeat}>
@@ -612,6 +679,7 @@ function PlanView({ plan, onPackingList }: { plan: TripPlan; onPackingList: () =
 
       <Appear order={3}>
         <MustTryFood plan={plan} />
+        <FoodFromHome plan={plan} cuisine={props.homeFood} onChangeCuisine={props.onHomeFoodChange} />
       </Appear>
 
       {plan.transport === 'SELF_DRIVE' && plan.carRental.length > 0 ? (

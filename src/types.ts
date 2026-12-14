@@ -36,6 +36,8 @@ export type Stop = {
   longitude: number | null;
   photoPlaceId?: string | null; // Google place to fetch the photo for (GET /photos/…); null if none
   photoCredit: string | null; // photographer's name, must be shown with the photo
+  /** The traveller added it (checked on Google); its entry fee isn't known, so it shows "check" instead of Free. */
+  addedByYou?: boolean;
 };
 
 export type Day = {
@@ -64,6 +66,24 @@ export type TripPlan = {
   notice: string | null; // e.g. why this is a free sample plan instead of an AI plan
   /** Every day's budget added up by the backend; null if no day has a budget. Flights, hotel, shopping not included. */
   tripCost?: TripCost | null;
+  /** The local unit prices the budgets came from; the app only passes them back, so a changed day can be costed. */
+  prices?: unknown;
+};
+
+/** Restaurants serving the traveller's home food in the trip's city (Google). note says why the list is empty. */
+export type HomeFood = {
+  cuisine: string;
+  city: string;
+  restaurants: {
+    name: string;
+    address: string;
+    rating: number | null;
+    ratingCount: number | null;
+    latitude: number | null;
+    longitude: number | null;
+    placeId: string | null;
+  }[];
+  note: string | null;
 };
 
 export type ApiError = { error: string; details?: string[] };

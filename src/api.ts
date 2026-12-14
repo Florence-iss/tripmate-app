@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import type {
   ApiError,
+  HomeFood,
   MoneyRates,
   PackingList,
   PackingRequest,
@@ -152,6 +153,25 @@ export async function suggestPlaces(
   }
 }
 
+/**
+ * Restaurants serving the traveller's home food (e.g. Myanmar) in the trip's city. Free for the app: the backend
+ * keeps each list for 30 days and caps new Google searches per day.
+ */
+export async function findHomeFood(cuisine: string, city: string, country: string): Promise<HomeFood> {
+  const query = `cuisine=${encodeURIComponent(cuisine)}&city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}`;
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/food/home?${query}`);
+  } catch {
+    throw new Error(`Can't reach the TripMate server right now.`);
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as ApiError | null;
+    throw new Error(body?.details?.[0] ?? body?.error ?? 'Restaurant search failed.');
+  }
+  return (await response.json()) as HomeFood;
+}
+
 /** Calls the backend with the user's Supabase login ticket. */
 async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;
@@ -177,7 +197,16 @@ async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const saveTrip = (plan: TripPlan) =>
   authed<SavedTripSummary>('/trips', { method: 'POST', body: JSON.stringify(plan) });
+/** Replaces a saved trip's plan (e.g. after adding a stop). */
+export const updateTrip = (id: number, plan: TripPlan) =>
+  authed<SavedTripSummary>(`/trips/${id}`, { method: 'PUT', body: JSON.stringify(plan) });
 export const listTrips = () => authed<SavedTripSummary[]>('/trips');
+/** Adds a place to a day; the backend checks it on Google, fits it into the route and works out the day again. */
+export const addStop = (plan: TripPlan, dayNumber: number, name: string) =>
+  authed<TripPlan>('/plan/stops', { method: 'POST', body: JSON.stringify({ plan, dayNumber, name }) });
+/** Removes a stop the traveller added. */
+export const removeStop = (plan: TripPlan, dayNumber: number, order: number) =>
+  authed<TripPlan>('/plan/stops/remove', { method: 'POST', body: JSON.stringify({ plan, dayNumber, order }) });
 export const getTrip = (id: number) => authed<SavedTripFull>(`/trips/${id}`);
 export const deleteTrip = (id: number) => authed<void>(`/trips/${id}`, { method: 'DELETE' });
 /** Deletes the account for good: saved trips and the login. */

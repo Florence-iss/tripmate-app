@@ -38,6 +38,9 @@ export function TopBar(props: {
   onLogOut: () => void;
   /** Settings changed: the planner uses the new trip defaults. */
   onDefaultsChange: (defaults: TripDefaults) => void;
+  /** The food the traveller misses from home ('' = not chosen), shared with the plan's "Food from home". */
+  homeFood: string;
+  onHomeFoodChange: (cuisine: string) => void;
   /** Drawn over the home page's photo: white title, see-through button. */
   onPhoto?: boolean;
 }) {
@@ -152,7 +155,11 @@ export function TopBar(props: {
               {section === 'settings' ? (
                 <Appear>
                   <View style={styles.sectionBox}>
-                    <SettingsSection onChange={props.onDefaultsChange} />
+                    <SettingsSection
+                      onChange={props.onDefaultsChange}
+                      homeFood={props.homeFood}
+                      onHomeFoodChange={props.onHomeFoodChange}
+                    />
                   </View>
                 </Appear>
               ) : null}

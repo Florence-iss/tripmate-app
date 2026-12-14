@@ -30,3 +30,23 @@ export async function loadTripDefaults(): Promise<TripDefaults> {
 export async function saveTripDefaults(defaults: TripDefaults) {
   await AsyncStorage.setItem(KEY, JSON.stringify(defaults));
 }
+
+const HOME_FOOD_KEY = 'tripmate.settings.homeFood';
+
+/** The food the traveller misses from home (e.g. "Myanmar"), or '' if not chosen. Kept on this device. */
+export async function loadHomeFood(): Promise<string> {
+  try {
+    return ((await AsyncStorage.getItem(HOME_FOOD_KEY)) ?? '').slice(0, 30);
+  } catch {
+    return '';
+  }
+}
+
+export async function saveHomeFood(cuisine: string) {
+  await AsyncStorage.setItem(HOME_FOOD_KEY, cuisine.trim());
+}
+
+/** Quick picks for "Food from home"; any other cuisine can be typed. */
+export const HOME_FOODS = [
+  'Myanmar', 'Thai', 'Chinese', 'Indian', 'Malay', 'Indonesian', 'Vietnamese', 'Filipino', 'Korean', 'Japanese',
+];

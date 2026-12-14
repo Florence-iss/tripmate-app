@@ -1,9 +1,20 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
 
 import { colors } from '../theme';
 import type { Day, Money, Stop, TripPlan } from '../types';
 import { Appear } from './Look';
+import { PlaceField } from './PlaceField';
 import { StopPhoto } from './StopPhoto';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -67,14 +78,119 @@ function touchPoint(e: GestureResponderEvent) {
 }
 
 /**
+ * "＋ Add a stop": a place box with hints for the trip's city. The backend checks the place on Google, puts it where
+ * it fits the day's route and works out the day's cost again; problems (closed that day, not found …) show here.
+ */
+function AddStop(props: { plan: TripPlan; day: Day; onAdd: (dayNumber: number, name: string) => Promise<void> }) {
+  const { plan, day } = props;
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function add(text = name) {
+    if (busy || text.trim().length < 2) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await props.onAdd(day.dayNumber, text.trim());
+      setName('');
+      setOpen(false);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Could not add this place.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+          styles.addButton,
+          (pressed || hovered) && styles.addButtonHover,
+        ]}
+      >
+        <Text style={styles.addButtonText}>＋ Add a stop to day {day.dayNumber}</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.addBox}>
+      <Text style={styles.addTitle}>Add a place to day {day.dayNumber}</Text>
+      <PlaceField
+        value={name}
+        onChange={(text) => {
+          setName(text);
+          setProblem(null);
+        }}
+        city={plan.city}
+        country={plan.country}
+        label={`Place to add to day ${day.dayNumber}`}
+        showLabel={false}
+        placeholder={`A place in ${plan.city}, e.g. a café, temple or market`}
+        onSubmit={() => add()}
+        autoFocus
+      />
+      {problem ? <Text style={styles.addProblem}>{problem}</Text> : null}
+      <View style={styles.addRow}>
+        <Pressable
+          onPress={() => add()}
+          disabled={busy || name.trim().length < 2}
+          accessibilityRole="button"
+          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+            styles.nextButton,
+            (pressed || hovered) && styles.nextButtonActive,
+            (busy || name.trim().length < 2) && styles.disabled,
+          ]}
+        >
+          {busy ? (
+            <View style={styles.busyRow}>
+              <ActivityIndicator color="#fff" size="small" />
+              <Text style={styles.nextButtonText}>Checking on Google…</Text>
+            </View>
+          ) : (
+            <Text style={styles.nextButtonText}>Add to day {day.dayNumber}</Text>
+          )}
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            setOpen(false);
+            setProblem(null);
+          }}
+          accessibilityRole="button"
+          hitSlop={8}
+        >
+          <Text style={styles.navText}>Cancel</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.muted}>
+        We check it on Google, fit it into the day’s route and update the day’s cost.
+      </Text>
+    </View>
+  );
+}
+
+/**
  * The plan's days as tabs: one day shows at a time (swipe or tap a tab to change), so a long trip isn't one long
  * scroll. On the website the tabs stay at the top of the screen while you scroll through the day.
+ * With onAddStop (logged in), each day can get places of the traveller's own; onLogin asks them to log in first.
  */
-export function PlanDays(props: { plan: TripPlan; money: (m: Money) => string }) {
+export function PlanDays(props: {
+  plan: TripPlan;
+  money: (m: Money) => string;
+  onAddStop?: (dayNumber: number, name: string) => Promise<void>;
+  onRemoveStop?: (dayNumber: number, order: number) => Promise<void>;
+  onLogin?: () => void;
+}) {
   const { plan, money } = props;
   const [index, setIndex] = useState(0);
   const boxRef = useRef<ComponentRef<typeof View>>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeProblem, setRemoveProblem] = useState<string | null>(null);
   const day: Day | undefined = plan.days[index];
   if (!day) return null;
 
@@ -147,16 +263,21 @@ export function PlanDays(props: { plan: TripPlan; money: (m: Money) => string })
             </Text>
 
             {day.stops.map((stop) => (
-              <View key={stop.order} style={styles.stop}>
+              <View key={`${stop.order}|${stop.name}`} style={styles.stop}>
                 <Text style={styles.time}>{stop.arriveAt.slice(0, 5)}</Text>
                 <View style={styles.stopBody}>
                   <View style={styles.nameRow}>
                     {/* Left-aligned even when the name has right-to-left writing in it (e.g. Jawi, Arabic) */}
                     <Text style={styles.stopName}>{stop.name}</Text>
-                    <Text style={[styles.fee, stop.entryFee.local === 0 && styles.feeFree]}>
-                      {stop.entryFee.local === 0 ? 'Free' : money(stop.entryFee)}
-                    </Text>
+                    {stop.addedByYou ? (
+                      <Text style={styles.feeUnknown}>Fee: check</Text>
+                    ) : (
+                      <Text style={[styles.fee, stop.entryFee.local === 0 && styles.feeFree]}>
+                        {stop.entryFee.local === 0 ? 'Free' : money(stop.entryFee)}
+                      </Text>
+                    )}
                   </View>
+                  {stop.addedByYou ? <Text style={styles.mine}>★ Added by you</Text> : null}
                   <Text style={styles.muted}>
                     {/^(open|closed)\b/i.test(stop.openingHours) ? stop.openingHours : `Open ${stop.openingHours}`}
                   </Text>
@@ -195,10 +316,48 @@ export function PlanDays(props: { plan: TripPlan; money: (m: Money) => string })
                         <Text style={styles.pillText}>▶ YouTube</Text>
                       </Pressable>
                     ) : null}
+                    {stop.addedByYou && props.onRemoveStop ? (
+                      <Pressable
+                        disabled={removing !== null}
+                        onPress={async () => {
+                          const removeStop = props.onRemoveStop;
+                          if (!removeStop) return;
+                          setRemoving(`${day.dayNumber}|${stop.order}`);
+                          setRemoveProblem(null);
+                          try {
+                            await removeStop(day.dayNumber, stop.order);
+                          } catch (e) {
+                            setRemoveProblem(e instanceof Error ? e.message : 'Could not remove it.');
+                          } finally {
+                            setRemoving(null);
+                          }
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${stop.name} from day ${day.dayNumber}`}
+                        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                          styles.pill,
+                          styles.removePill,
+                          (pressed || hovered) && styles.removePillHover,
+                        ]}
+                      >
+                        <Text style={styles.removeText}>
+                          {removing === `${day.dayNumber}|${stop.order}` ? 'Removing…' : '✕ Remove'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
                   </View>
                 </View>
               </View>
             ))}
+
+            {removeProblem ? <Text style={styles.addProblem}>{removeProblem}</Text> : null}
+            {props.onAddStop ? (
+              <AddStop key={day.dayNumber} plan={plan} day={day} onAdd={props.onAddStop} />
+            ) : props.onLogin ? (
+              <Pressable onPress={props.onLogin} accessibilityRole="link" style={styles.loginLink}>
+                <Text style={styles.navText}>Log in to add your own stops</Text>
+              </Pressable>
+            ) : null}
 
             <View style={styles.budget}>
               <Text style={styles.budgetTotal}>
@@ -283,12 +442,35 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     marginTop: 8,
   },
-  time: { width: 46, fontSize: 15, fontWeight: '800', color: colors.accent },
+  time: { width: 52, fontSize: 15, fontWeight: '800', color: colors.accent },
   stopBody: { flex: 1, gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   stopName: { flex: 1, fontSize: 15, fontWeight: '700', color: '#1A1A1A', textAlign: 'left', writingDirection: 'ltr' },
   fee: { fontSize: 13, fontWeight: '700', color: '#444' },
   feeFree: { color: '#1E8E5A' },
+  feeUnknown: { fontSize: 12, fontWeight: '700', color: '#8A8A8A' },
+  mine: { fontSize: 12, fontWeight: '700', color: colors.accent },
+  removePill: { borderColor: '#E8C9C9' },
+  removePillHover: { backgroundColor: '#FBECEC' },
+  removeText: { color: '#B03A3A', fontSize: 12, fontWeight: '700' },
+  addButton: {
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#F0C9B3',
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  addButtonHover: { backgroundColor: colors.menuHover },
+  addButtonText: { color: colors.link, fontWeight: '800', fontSize: 14 },
+  addBox: { backgroundColor: colors.page, borderRadius: 12, padding: 12, marginTop: 12, gap: 8 },
+  addTitle: { fontSize: 15, fontWeight: '700', color: '#222' },
+  addProblem: { color: '#B03A3A', fontSize: 13, fontWeight: '600' },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  busyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  disabled: { opacity: 0.5 },
+  loginLink: { marginTop: 12 },
   limit: { color: '#9A5B00', fontSize: 13 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 },
   pill: {

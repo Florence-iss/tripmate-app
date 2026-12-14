@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { loadTripDefaults, saveTripDefaults, TRIPMATE_DEFAULTS, type TripDefaults } from '../settings';
+import { HomeFoodPicker } from './HomeFood';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './TripChoices';
 import { colors } from '../theme';
 
@@ -9,7 +10,11 @@ import { colors } from '../theme';
  * Settings, opened inside the ☰ menu: the planner's starting choices (travellers, style, getting around). Each
  * change is saved straight away on this device; the planner behind the menu picks it up at once.
  */
-export function SettingsSection(props: { onChange: (defaults: TripDefaults) => void }) {
+export function SettingsSection(props: {
+  onChange: (defaults: TripDefaults) => void;
+  homeFood: string;
+  onHomeFoodChange: (cuisine: string) => void;
+}) {
   const [defaults, setDefaults] = useState<TripDefaults | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -46,6 +51,15 @@ export function SettingsSection(props: { onChange: (defaults: TripDefaults) => v
         onChange={(transport) => update({ ...defaults, transport })}
       />
 
+      <Text style={[styles.title, styles.gap]}>Food from home</Text>
+      <Text style={styles.intro}>Each plan lists restaurants with this food in the city you visit.</Text>
+      <HomeFoodPicker value={props.homeFood} onChange={props.onHomeFoodChange} />
+      {props.homeFood ? (
+        <Pressable onPress={() => props.onHomeFoodChange('')} accessibilityRole="button" hitSlop={8}>
+          <Text style={[styles.reset, styles.clear]}>Don’t show food from home</Text>
+        </Pressable>
+      ) : null}
+
       <View style={styles.footer}>
         <Text style={styles.saved}>{saved ? '✓ Saved on this device' : 'Saved on this device only'}</Text>
         {!isTripMates ? (
@@ -64,4 +78,6 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   saved: { color: '#666', fontSize: 13 },
   reset: { color: colors.link, fontWeight: '600', fontSize: 14 },
+  gap: { marginTop: 14 },
+  clear: { marginTop: 8 },
 });
