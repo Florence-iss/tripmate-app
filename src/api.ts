@@ -224,6 +224,8 @@ export async function checkAdmin(): Promise<boolean> {
     return false;
   }
 }
+/** "I'd like more AI plans" at the daily limit: counted once a day per person for the admin page. */
+export const askForMorePlans = () => authed<void>('/account/more-plans', { method: 'POST' });
 /** Sign-ups, use, estimated spending and today's limits, for the owner only. */
 export const getAdminSummary = () => authed<AdminSummary>('/admin/summary');
 /** Everyone who signed up and what they used, for the owner only. */

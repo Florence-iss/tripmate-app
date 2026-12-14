@@ -30,6 +30,7 @@ import { ADMIN_TABS, MENU_CLOSED, TabBar, TopBar, type MenuState } from './src/c
 import { PlanningStatus } from './src/components/PlanningStatus';
 import { StayField } from './src/components/PlaceField';
 import { MoneyPage } from './src/components/MoneyPage';
+import { isLimitNotice, MorePlansAsk } from './src/components/MorePlans';
 import { PackingPage } from './src/components/PackingPage';
 import { TripsPage } from './src/components/TripsPage';
 import { PlanDays } from './src/components/PlanDays';
@@ -664,6 +665,7 @@ function PlanView(props: {
         {plan.city}, {plan.country} · {plan.days.length} {plan.days.length === 1 ? 'day' : 'days'}
       </Text>
       {plan.notice ? <Text style={styles.notice}>{plan.notice}</Text> : null}
+      {isLimitNotice(plan.notice) ? <MorePlansAsk key={plan.city + plan.startDate} /> : null}
       {plan.stay ? (
         plan.stay.found ? (
           <Text style={styles.stayLine}>🏨 Staying at {plan.stay.name} · daily trips to and from it are included</Text>
