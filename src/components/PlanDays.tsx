@@ -176,7 +176,8 @@ function AddStop(props: { plan: TripPlan; day: Day; onAdd: (dayNumber: number, n
 /**
  * The plan's days as tabs: one day shows at a time (swipe or tap a tab to change), so a long trip isn't one long
  * scroll. On the website the tabs stay at the top of the screen while you scroll through the day.
- * With onAddStop (logged in), each day can get places of the traveller's own; onLogin asks them to log in first.
+ * With onAddStop (logged in), each day can get places of the traveller's own and any stop can be removed (undo
+ * puts the last removed one back); onLogin asks them to log in first.
  */
 export function PlanDays(props: {
   plan: TripPlan;
@@ -184,6 +185,8 @@ export function PlanDays(props: {
   onAddStop?: (dayNumber: number, name: string) => Promise<void>;
   onRemoveStop?: (dayNumber: number, order: number) => Promise<void>;
   onLogin?: () => void;
+  /** After a stop was removed: "Removed X" with a button that puts it back, shown on that day. */
+  undo?: { dayNumber: number; label: string; onUndo: () => void } | null;
 }) {
   const { plan, money } = props;
   const [index, setIndex] = useState(0);
@@ -262,6 +265,19 @@ export function PlanDays(props: {
               {weatherIcon(day.weather.summary)} {day.weather.summary}, {day.weather.minTempC}–{day.weather.maxTempC}°C
             </Text>
 
+            {props.undo && props.undo.dayNumber === day.dayNumber ? (
+              <View style={styles.undo}>
+                <Text style={styles.undoText}>{props.undo.label}</Text>
+                <Pressable onPress={props.undo.onUndo} accessibilityRole="button" hitSlop={8}>
+                  <Text style={styles.undoButton}>Undo</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {day.stops.length === 0 ? (
+              <Text style={styles.empty}>
+                No places planned for this day{props.onAddStop ? ' yet. Add your own below.' : '.'}
+              </Text>
+            ) : null}
             {day.stops.map((stop) => (
               <View key={`${stop.order}|${stop.name}`} style={styles.stop}>
                 <Text style={styles.time}>{stop.arriveAt.slice(0, 5)}</Text>
@@ -316,7 +332,7 @@ export function PlanDays(props: {
                         <Text style={styles.pillText}>▶ YouTube</Text>
                       </Pressable>
                     ) : null}
-                    {stop.addedByYou && props.onRemoveStop ? (
+                    {props.onRemoveStop ? (
                       <Pressable
                         disabled={removing !== null}
                         onPress={async () => {
@@ -451,6 +467,20 @@ const styles = StyleSheet.create({
   feeUnknown: { fontSize: 12, fontWeight: '700', color: '#8A8A8A' },
   mine: { fontSize: 12, fontWeight: '700', color: colors.accent },
   removePill: { borderColor: '#E8C9C9' },
+  undo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    backgroundColor: '#2B2B2B',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginTop: 8,
+  },
+  undoText: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '600' },
+  undoButton: { color: '#FFB088', fontSize: 14, fontWeight: '800' },
+  empty: { color: '#666', fontSize: 14, marginTop: 12, fontStyle: 'italic' },
   removePillHover: { backgroundColor: '#FBECEC' },
   removeText: { color: '#B03A3A', fontSize: 12, fontWeight: '700' },
   addButton: {

@@ -85,6 +85,8 @@ export default function App() {
   const [planVersion, setPlanVersion] = useState(0);
   const [savedTripId, setSavedTripId] = useState<number | null>(null); // the plan is this saved trip
   const [homeFood, setHomeFood] = useState(''); // e.g. "Myanmar" (Settings), '' = not chosen
+  // The plan before the last removed stop, so the traveller can put it back
+  const [undo, setUndo] = useState<{ plan: TripPlan; dayNumber: number; label: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
@@ -122,14 +124,16 @@ export default function App() {
 
   /** A fresh plan, or a saved trip (id) opened from My trips. */
   function showPlan(next: TripPlan | null, id: number | null = null) {
+    setUndo(null);
     setPlan(next);
     setSavedTripId(id);
     setPlanVersion((v) => v + 1);
   }
 
   /** A stop was added or removed: show the changed plan, and keep a saved trip up to date. */
-  async function changePlan(next: TripPlan) {
+  async function changePlan(next: TripPlan, undoAfter: typeof undo = null) {
     setPlan(next);
+    setUndo(undoAfter);
     if (savedTripId === null) return;
     try {
       await updateTrip(savedTripId, next);
@@ -492,9 +496,15 @@ export default function App() {
                     }
                     onRemoveStop={
                       session
-                        ? async (dayNumber, order) => changePlan(await removeStop(plan, dayNumber, order))
+                        ? async (dayNumber, order) => {
+                            const name = plan.days.find((d) => d.dayNumber === dayNumber)?.stops
+                              .find((s) => s.order === order)?.name;
+                            const next = await removeStop(plan, dayNumber, order);
+                            await changePlan(next, { plan, dayNumber, label: `Removed ${name ?? 'the place'}` });
+                          }
                         : undefined
                     }
+                    undo={undo ? { dayNumber: undo.dayNumber, label: undo.label, onUndo: () => changePlan(undo.plan) } : null}
                     onLogin={() => navigate('login')}
                     homeFood={homeFood}
                     onHomeFoodChange={changeHomeFood}
@@ -610,6 +620,7 @@ function PlanView(props: {
   onAddStop?: (dayNumber: number, name: string) => Promise<void>;
   onRemoveStop?: (dayNumber: number, order: number) => Promise<void>;
   onLogin: () => void;
+  undo: { dayNumber: number; label: string; onUndo: () => void } | null;
   homeFood: string;
   onHomeFoodChange: (cuisine: string) => void;
 }) {
@@ -663,6 +674,7 @@ function PlanView(props: {
         onAddStop={props.onAddStop}
         onRemoveStop={props.onRemoveStop}
         onLogin={props.onLogin}
+        undo={props.undo}
       />
 
       {cost ? (
