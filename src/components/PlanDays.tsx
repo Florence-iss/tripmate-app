@@ -2,7 +2,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 
 import { colors } from '../theme';
-import type { Day, Money, TripPlan } from '../types';
+import type { Day, Money, Stop, TripPlan } from '../types';
 import { Appear } from './Look';
 import { StopPhoto } from './StopPhoto';
 
@@ -41,6 +41,18 @@ function weatherIcon(summary: string) {
   if (/cloud|overcast/.test(s)) return '☁️';
   if (/clear|sun|fair/.test(s)) return '☀️';
   return '🌤️';
+}
+
+/**
+ * Google Maps directions to a stop from wherever the user is now (Maps fills in "Your location"). Free: it's only a
+ * link (no key, no Google charge). Public transport trips get transit directions; taxis and cars get driving ones.
+ */
+function directionsLink(plan: TripPlan, stop: Stop) {
+  const mode = plan.transport === 'TRANSIT' ? 'transit' : 'driving';
+  const where = stop.photoPlaceId
+    ? `&destination=${encodeURIComponent(`${stop.name}, ${plan.city}`)}&destination_place_id=${encodeURIComponent(stop.photoPlaceId)}`
+    : `&destination=${stop.latitude},${stop.longitude}`;
+  return `https://www.google.com/maps/dir/?api=1${where}&travelmode=${mode}`;
 }
 
 /** Where a touch is: the website's touch events keep it in `changedTouches`, the phone app's on the event itself. */
@@ -152,6 +164,19 @@ export function PlanDays(props: { plan: TripPlan; money: (m: Money) => string })
                   <View style={styles.actions}>
                     {stop.photoPlaceId ? (
                       <StopPhoto key={stop.photoPlaceId} placeId={stop.photoPlaceId} name={stop.name} />
+                    ) : null}
+                    {stop.latitude !== null && stop.longitude !== null ? (
+                      <Pressable
+                        onPress={() => Linking.openURL(directionsLink(plan, stop))}
+                        accessibilityRole="link"
+                        accessibilityLabel={`Directions to ${stop.name} in Google Maps`}
+                        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                          styles.pill,
+                          (pressed || hovered) && styles.pillHover,
+                        ]}
+                      >
+                        <Text style={styles.pillText}>🧭 Directions</Text>
+                      </Pressable>
                     ) : null}
                     {stop.latitude !== null ? (
                       <Pressable

@@ -29,6 +29,7 @@ import { MoneyPage } from './src/components/MoneyPage';
 import { PackingPage } from './src/components/PackingPage';
 import { TripsPage } from './src/components/TripsPage';
 import { PlanDays } from './src/components/PlanDays';
+import { MustTryFood, ThingsToBring } from './src/components/PlanExtras';
 import { Choice, STYLES, TRANSPORTS, TravellersStepper } from './src/components/TripChoices';
 import { type FamousPlace } from './src/places';
 import { loadTripDefaults, type TripDefaults } from './src/settings';
@@ -449,7 +450,7 @@ export default function App() {
                 ) : null}
                 {plan && (
                   // A new plan gets a new key, so its cards slide in again
-                  <PlanView key={`${plan.city}|${plan.startDate}|${plan.endDate}|${plan.tripCost?.total.local}`} plan={plan} />
+                  <PlanView key={`${plan.city}|${plan.startDate}|${plan.endDate}|${plan.tripCost?.total.local}`} plan={plan} onPackingList={() => openPacking(plan)} />
                 )}
               </View>
             </>
@@ -555,7 +556,7 @@ function DateField(props: {
   );
 }
 
-function PlanView({ plan }: { plan: TripPlan }) {
+function PlanView({ plan, onPackingList }: { plan: TripPlan; onPackingList: () => void }) {
   const money = (m: Money) =>
     `${m.local.toLocaleString()} ${plan.localCurrency}${m.sgd === null ? '' : ` (S$${m.sgd.toFixed(2)})`}`;
   const sgdOrLocal = (m: Money) =>
@@ -610,23 +611,11 @@ function PlanView({ plan }: { plan: TripPlan }) {
       ) : null}
 
       <Appear order={2}>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Things to bring</Text>
-          {plan.thingsToBring.map((item) => (
-            <Text key={item}>• {item}</Text>
-          ))}
-        </View>
+        <ThingsToBring plan={plan} onPackingList={onPackingList} />
       </Appear>
 
       <Appear order={3}>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Must-try food</Text>
-          {plan.mustTryFood.map((food) => (
-            <Text key={food.name}>
-              • <Text style={styles.bold}>{food.name}</Text> — {food.description}
-            </Text>
-          ))}
-        </View>
+        <MustTryFood plan={plan} />
       </Appear>
 
       {plan.transport === 'SELF_DRIVE' && plan.carRental.length > 0 ? (
@@ -718,7 +707,6 @@ const styles = StyleSheet.create({
   costLine: { fontSize: 14, color: '#444' },
   costNote: { fontSize: 12, color: '#7A6A60', marginTop: 2 },
   costRepeat: { fontSize: 14, fontWeight: '600', color: '#444', marginBottom: 12, textAlign: 'center' },
-  bold: { fontWeight: '600' },
   saveButton: {
     borderWidth: 1,
     borderColor: colors.button,
