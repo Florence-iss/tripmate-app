@@ -131,6 +131,27 @@ export async function suggestCities(text: string, signal?: AbortSignal): Promise
   }
 }
 
+export type PlaceSuggestion = { name: string; address: string };
+
+/**
+ * Hotels, areas and places in the trip's city whose name matches what the user has typed (Google, through our
+ * backend, which caps it per day). Empty if there's no match, the daily cap is reached or the server can't be reached.
+ */
+export async function suggestPlaces(
+  text: string,
+  city: string,
+  country: string,
+  signal?: AbortSignal,
+): Promise<PlaceSuggestion[]> {
+  const query = `q=${encodeURIComponent(text)}&city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}`;
+  try {
+    const response = await fetch(`${API_URL}/places/suggest?${query}`, { signal });
+    return response.ok ? ((await response.json()) as PlaceSuggestion[]) : [];
+  } catch {
+    return []; // offline, server asleep, or a newer search replaced this one
+  }
+}
+
 /** Calls the backend with the user's Supabase login ticket. */
 async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null;

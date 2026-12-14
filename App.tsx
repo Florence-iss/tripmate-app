@@ -25,6 +25,7 @@ import { Appear, SkyBand } from './src/components/Look';
 import { LoginPage } from './src/components/LoginPage';
 import { MENU_CLOSED, TabBar, TopBar, type MenuState } from './src/components/Menu';
 import { PlanningStatus } from './src/components/PlanningStatus';
+import { StayField } from './src/components/StayField';
 import { MoneyPage } from './src/components/MoneyPage';
 import { PackingPage } from './src/components/PackingPage';
 import { TripsPage } from './src/components/TripsPage';
@@ -397,12 +398,7 @@ export default function App() {
 
               <TravellersStepper value={travelers} onChange={setTravelers} />
 
-              <Field
-                label="Staying at"
-                placeholder="Hotel name or area (optional)"
-                value={stayAt}
-                onChangeText={setStayAt}
-              />
+              <StayField value={stayAt} onChange={setStayAt} city={city} country={country} />
 
               <Choice label="Style" options={STYLES} value={style} onChange={setStyle} />
               <Choice label="Getting around" options={TRANSPORTS} value={transport} onChange={setTransport} />
