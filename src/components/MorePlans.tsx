@@ -5,11 +5,16 @@ import { askForMorePlans } from '../api';
 import { colors } from '../theme';
 
 /**
- * True when a plan's notice says today's AI plans ran out (the backend's limit messages in
- * PlanServiceImpl.aiRefusal), not when it's a sample for logged-out people or because Google was down.
+ * True when a plan's notice says the AI plans ran out (the backend's limit messages in PlanServiceImpl.aiRefusal;
+ * the older "today's" wording too), not when it's a sample for logged-out people or because Google was down.
  */
 export function isLimitNotice(notice: string | null) {
-  return notice !== null && /today's \d+ AI plans|AI plans for today are all used/.test(notice);
+  return (
+    notice !== null &&
+    /AI plans for the last 24 hours|AI plans are all used for now|today's \d+ AI plans|AI plans for today are all used/.test(
+      notice,
+    )
+  );
 }
 
 /**

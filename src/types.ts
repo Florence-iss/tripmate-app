@@ -139,6 +139,13 @@ export type MoneyRates = {
 };
 
 /** The owner's admin page (GET /admin/summary). Money is estimated US$; days are UTC. */
+/**
+ * What a logged-in user has left of one kind of AI work: `left` of `limit` per 24 hours (0 when the whole app's
+ * cap is reached), and when the next one frees up (ISO time, null while some are left).
+ */
+export type Allowance = { limit: number; left: number; availableAt: string | null; appFull: boolean };
+export type AiAllowance = { plans: Allowance; packingLists: Allowance };
+
 export type AdminSummary = {
   madeAt: string;
   countingSince: string | null; // first day with Google, cost and failure counts

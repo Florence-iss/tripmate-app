@@ -5,6 +5,7 @@ import type {
   AdminSummary,
   AdminTrends,
   AdminUsers,
+  AiAllowance,
   ApiError,
   HomeFood,
   MoneyRates,
@@ -225,6 +226,8 @@ export async function checkAdmin(): Promise<boolean> {
   }
 }
 /** "I'd like more AI plans" at the daily limit: counted once a day per person for the admin page. */
+/** How many AI plans and new AI packing lists this login has left, and when the next one is ready. Free. */
+export const getAiAllowance = () => authed<AiAllowance>('/account/ai-allowance');
 export const askForMorePlans = () => authed<void>('/account/more-plans', { method: 'POST' });
 /** Sign-ups, use, estimated spending and today's limits, for the owner only. */
 export const getAdminSummary = () => authed<AdminSummary>('/admin/summary');

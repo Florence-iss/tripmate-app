@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { createPackingList } from '../api';
+import { AllowanceLine, readyWhen, useAllowance } from './Allowance';
 import { colors } from '../theme';
 import { Appear } from './Look';
 import type { PackingItem, PackingList, PackingRequest } from '../types';
@@ -48,6 +49,10 @@ export function PackingPage(props: {
   const [ticks, setTicks] = useState<Ticks>({ ticked: [], own: [] });
   const [newItem, setNewItem] = useState('');
   const started = useRef(false);
+  // New AI packing lists left for this login (asked again after each list; cities already made are free)
+  const [allowanceCheck, setAllowanceCheck] = useState(0);
+  const allowance = useAllowance(props.loggedIn ? 'login' : null, allowanceCheck);
+  const packingLeft = allowance?.packingLists;
 
   async function makeList() {
     const trip = {
@@ -68,6 +73,7 @@ export function PackingPage(props: {
       setError(e instanceof Error ? e.message : 'Could not make the packing list right now.');
     } finally {
       setLoading(false);
+      setAllowanceCheck((n) => n + 1);
     }
   }
 
@@ -135,7 +141,9 @@ export function PackingPage(props: {
       </Pressable>
       {loading ? (
         <Text style={styles.muted}>A city&apos;s first list is written by AI and can take up to half a minute.</Text>
-      ) : null}
+      ) : (
+        <AllowanceLine allowance={packingLeft} one="new AI packing list" many="new AI packing lists" />
+      )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {list ? (
@@ -160,7 +168,15 @@ export function PackingPage(props: {
             />
           </View>
 
-          <Section order={0} title={`✨ Must-pack for ${list.city}`} note={list.mustPackNote}>
+          <Section
+            order={0}
+            title={`✨ Must-pack for ${list.city}`}
+            note={
+              list.mustPackNote && /AI packing lists/.test(list.mustPackNote) && packingLeft?.availableAt
+                ? `${list.mustPackNote} Your next one will be ready ${readyWhen(packingLeft.availableAt)}.`
+                : list.mustPackNote
+            }
+          >
             {list.mustPack.length === 0 && !props.loggedIn ? (
               <Pressable onPress={props.onLogin} accessibilityRole="link">
                 <Text style={styles.link}>Log in or create an account</Text>

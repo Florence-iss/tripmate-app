@@ -18,6 +18,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { addStop, checkAdmin, createPlan, removeStop, saveTrip, updateTrip, wakeServer } from './src/api';
 import { AdminPage } from './src/components/AdminPage';
+import { AllowanceLine, readyWhen, useAllowance } from './src/components/Allowance';
 import { AdminReportPage } from './src/components/AdminReportPage';
 import { AdminUsersPage } from './src/components/AdminUsersPage';
 import { AccountNotice } from './src/components/Account';
@@ -229,6 +230,9 @@ export default function App() {
   // Ask the backend once per login whether it's the owner's (only then is the Admin link shown)
   const userId = session?.user.id ?? null;
   const isAdmin = userId !== null && adminId === userId;
+  // AI plans left for this login (asked again after each plan)
+  const [allowanceCheck, setAllowanceCheck] = useState(0);
+  const allowance = useAllowance(userId, allowanceCheck);
   useEffect(() => {
     if (!userId) return;
     let current = true;
@@ -298,6 +302,7 @@ export default function App() {
       setError(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
       setLoading(false);
+      setAllowanceCheck((n) => n + 1);
     }
   }
 
@@ -483,7 +488,11 @@ export default function App() {
                   <Text style={styles.buttonText}>Plan my trip</Text>
                 )}
               </Pressable>
-              {loading ? <PlanningStatus aiPlan={session !== null} /> : null}
+              {loading ? (
+                <PlanningStatus aiPlan={session !== null} />
+              ) : (
+                <AllowanceLine allowance={allowance?.plans} one="AI plan" many="AI plans" />
+              )}
 
               <View onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
                 {error && <Text style={styles.error}>{error}</Text>}
@@ -516,6 +525,7 @@ export default function App() {
                   <PlanView
                     key={planVersion}
                     plan={plan}
+                    nextAiPlanAt={allowance?.plans.left === 0 ? allowance.plans.availableAt : null}
                     onPackingList={() => openPacking(plan)}
                     onAddStop={
                       session
@@ -644,6 +654,8 @@ function DateField(props: {
 
 function PlanView(props: {
   plan: TripPlan;
+  /** When the login's next AI plan is ready, if it has none left (shown with the "used up" notice). */
+  nextAiPlanAt: string | null;
   onPackingList: () => void;
   onAddStop?: (dayNumber: number, name: string) => Promise<void>;
   onRemoveStop?: (dayNumber: number, order: number) => Promise<void>;
@@ -664,7 +676,14 @@ function PlanView(props: {
       <Text style={styles.heading}>
         {plan.city}, {plan.country} · {plan.days.length} {plan.days.length === 1 ? 'day' : 'days'}
       </Text>
-      {plan.notice ? <Text style={styles.notice}>{plan.notice}</Text> : null}
+      {plan.notice ? (
+        <Text style={styles.notice}>
+          {plan.notice}
+          {isLimitNotice(plan.notice) && props.nextAiPlanAt
+            ? ` Your next AI plan will be ready ${readyWhen(props.nextAiPlanAt)}.`
+            : ''}
+        </Text>
+      ) : null}
       {isLimitNotice(plan.notice) ? <MorePlansAsk key={plan.city + plan.startDate} /> : null}
       {plan.stay ? (
         plan.stay.found ? (
