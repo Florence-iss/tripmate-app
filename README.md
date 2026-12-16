@@ -9,14 +9,6 @@ local food, entry fees, opening hours, weather and a budget for each day.
 
 **Try it free: [tripmate-app.expo.app](https://tripmate-app.expo.app)**
 
-## 1-minute demo
-
-<a href="readme-assets/tripmate-demo.mp4">
-  <img src="readme-assets/tripmate-demo-cover.png" alt="Watch the 1-minute TripMate demo" width="360">
-</a>
-
-▶️ [Watch the demo video (1 min)](readme-assets/tripmate-demo.mp4)
-
 ## What it does
 - Day-by-day plans with real places: the AI suggests each place, then it is checked on Google Places for its
   real name, opening hours and photos
