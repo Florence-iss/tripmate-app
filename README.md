@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/d45f681c-7682-4cf7-be1f-235534e9b8d7
+
 # TripMate: AI travel planner
 
 Tell TripMate where and when you're going, and it plans every day of your trip: places to visit,
