@@ -31,7 +31,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "export:web": "EXPO_PUBLIC_API_URL=https://tripmate-backend-bz0t.onrender.com expo export --platform web",
-    "deploy:web": "npm run export:web && eas-cli deploy --prod",
+    "deploy:web": "npm run export:web && npx -y eas-cli@latest deploy --prod",
     "lint": "expo lint ."
   },
   "private": true
