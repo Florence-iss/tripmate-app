@@ -227,20 +227,42 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // Ask the backend once per login whether it's the owner's (only then is the Admin link shown)
+  // Ask the backend whether this login is the owner's (only then is the Admin link shown). If the server can't
+  // answer (asleep, restarting after a deploy), ask again every 10 s a few times, and again when the menu opens.
   const userId = session?.user.id ?? null;
   const isAdmin = userId !== null && adminId === userId;
+  const [adminAnswered, setAdminAnswered] = useState<string | null>(null); // the login the server gave an answer for
+  const [adminAsk, setAdminAsk] = useState(0);
   // AI plans left for this login (asked again after each plan)
   const [allowanceCheck, setAllowanceCheck] = useState(0);
   const allowance = useAllowance(userId, allowanceCheck);
   useEffect(() => {
     if (!userId) return;
     let current = true;
-    checkAdmin().then((admin) => current && setAdminId(admin ? userId : null));
+    let tries = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const ask = () =>
+      checkAdmin().then((admin) => {
+        if (!current) return;
+        if (admin === null) {
+          tries += 1;
+          if (tries < 6) retry = setTimeout(ask, 10_000);
+          return;
+        }
+        setAdminId(admin ? userId : null);
+        setAdminAnswered(userId);
+      });
+    ask();
     return () => {
       current = false;
+      clearTimeout(retry);
     };
-  }, [userId]);
+  }, [userId, adminAsk]);
+  /** Opens or closes the ☰ menu; opening it asks about the Admin link again if the server hasn't answered yet. */
+  const changeMenu = (next: MenuState) => {
+    setMenu(next);
+    if (next.open && userId && adminAnswered !== userId) setAdminAsk((n) => n + 1);
+  };
 
   // The browser's Back / Forward buttons move between pages
   useEffect(() => {
@@ -326,7 +348,7 @@ export default function App() {
         page={shown === 'loading' ? page : shown}
         session={session}
         menu={menu}
-        onMenu={setMenu}
+        onMenu={changeMenu}
         onNavigate={navigate}
         onLogOut={() => supabase?.auth.signOut()}
         onDefaultsChange={applyDefaults}

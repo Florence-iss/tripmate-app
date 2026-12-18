@@ -216,13 +216,21 @@ export const deleteTrip = (id: number) => authed<void>(`/trips/${id}`, { method:
 /** Deletes the account for good: saved trips and the login. */
 export const deleteAccount = () => authed<void>('/account', { method: 'DELETE' });
 
-/** True if this login may open the admin page (the backend checks ADMIN_EMAILS); false on any problem. */
-export async function checkAdmin(): Promise<boolean> {
+/**
+ * Whether this login may open the admin page (the backend checks ADMIN_EMAILS): true or false when the server
+ * said so, null when it couldn't be asked (asleep, restarting, offline), so the app can try again.
+ */
+export async function checkAdmin(): Promise<boolean | null> {
+  const session = supabase ? (await supabase.auth.getSession()).data.session : null;
+  if (!session) return false;
   try {
-    await authed<void>('/admin/check');
-    return true;
+    const response = await fetch(`${API_URL}/admin/check`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    if (response.ok) return true;
+    return response.status === 401 || response.status === 403 ? false : null;
   } catch {
-    return false;
+    return null;
   }
 }
 /** "I'd like more AI plans" at the daily limit: counted once a day per person for the admin page. */
